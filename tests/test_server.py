@@ -1,0 +1,161 @@
+import json
+
+import pytest
+
+from exeter_ele_mcp.config import Settings
+from exeter_ele_mcp.moodle import flatten_params
+from exeter_ele_mcp.panopto import start_time_utc
+from exeter_ele_mcp.server import build_server
+
+from fake_ele import BASE, PANOPTO, TOKEN, transport
+
+SETTINGS = Settings(ele_base_url=BASE, ele_token=TOKEN, ele_service="moodle_mobile_app",
+                    panopto_base_url=PANOPTO, panopto_token="p-token", timezone="Europe/London",
+                    max_file_bytes=10 * 1024 * 1024, max_chars=20000)
+
+
+@pytest.fixture
+def server():
+    return build_server(SETTINGS, transport=transport)
+
+
+async def call(server, name, **args) -> dict:
+    result = await server.call_tool(name, args)
+    text = result.content[0].text if result.content else ""
+    if result.is_error:
+        raise RuntimeError(text)
+    if result.structured_content:
+        return result.structured_content.get("result", result.structured_content)
+    return json.loads(text)
+
+
+def test_flatten_params():
+    assert flatten_params({"courseids": [5, 6], "options": {"x": True}, "skip": None}) == {
+        "courseids[0]": "5", "courseids[1]": "6", "options[x]": "1"}
+
+
+def test_panopto_start_time_is_uk_wall_clock():
+    # BST: 09:30 local is 08:30 UTC
+    assert start_time_utc("2026-10-14T09:30:00Z") == "2026-10-14T08:30:00Z"
+    # GMT: unchanged
+    assert start_time_utc("2026-12-01T09:30:00Z") == "2026-12-01T09:30:00Z"
+    # A real offset is trusted
+    assert start_time_utc("2026-10-14T09:30:00+01:00") == "2026-10-14T08:30:00Z"
+
+
+async def test_all_tools_listed_and_read_only(server):
+    tools = await server.list_tools()
+    names = {t.name for t in tools}
+    assert names == {"list_courses", "get_course_contents", "get_deadlines", "get_assignment", "get_grades",
+                     "get_quiz_results", "get_announcements", "search_materials", "read_file",
+                     "list_lectures", "get_lecture_transcript"}
+    assert all(t.annotations.read_only_hint for t in tools)
+
+
+async def test_list_courses_hides_past(server):
+    out = await call(server, "list_courses")
+    assert [c["code"] for c in out["courses"]] == ["ECM1414_A_2_202526", "ECM1415_A_2_202526"]
+    assert out["hidden_past_courses"] == 1
+
+
+async def test_deadlines_soonest_first_and_course_filter(server):
+    out = await call(server, "get_deadlines")
+    assert [d["name"] for d in out["deadlines"]] == ["Quiz 2", "Coursework 1: Priority queues"]
+    assert out["deadlines"][1]["cmid"] == 9001
+    out = await call(server, "get_deadlines", course="ECM1414")
+    assert [d["name"] for d in out["deadlines"]] == ["Coursework 1: Priority queues"]
+
+
+async def test_assignment_brief_grade_weight_and_feedback(server):
+    out = await call(server, "get_assignment", assignment="coursework 1")
+    assert out["due"]["days_left"] == pytest.approx(8, abs=0.1)
+    assert "Worth 40% of the module" in out["brief_file_text"][0]["text"]
+    assert out["submission"]["status"] == "submitted"
+    assert out["feedback"]["grade"] == "68.00 / 100.00"
+    assert out["feedback"]["comments"] == ["Solid work."]
+    assert out["feedback"]["feedback_files"][0]["name"] == "feedback.pdf"
+    assert out["gradebook"]["weight"] == "40.00 %"
+    assert out["gradebook"]["contribution_to_total"] == "27.20 %"
+
+
+async def test_grades_with_weights_and_hidden_items(server):
+    out = await call(server, "get_grades", course="ECM1414")
+    exam = next(i for i in out["items"] if i["item"] == "Exam")
+    assert exam["grade"] == "hidden (not yet released)" and exam["weight"] == "60.00 %"
+    out = await call(server, "get_grades")
+    assert out["course_totals"][0]["course"] == "ECM1414_A_2_202526"
+
+
+async def test_read_powerpoint_with_notes_and_tables(server):
+    contents = await call(server, "get_course_contents", course="ECM1414")
+    url = contents["sections"][0]["items"][0]["files"][0]["url"]
+    out = await call(server, "read_file", url=url)
+    assert out["slides_total"] == 2
+    assert "# Big-O notation" in out["text"] and "[Speaker notes] Mention the master theorem" in out["text"]
+    assert "Quicksort | O(n^2)" in out["text"]
+
+
+async def test_read_docx_and_feedback_pdf(server):
+    out = await call(server, "read_file", url=BASE + "/pluginfile.php/3/mod_resource/content/1/spec.docx")
+    assert "# Coursework 1" in out["text"] and "Criterion | Marks" in out["text"]
+    out = await call(server, "read_file",
+                     url=BASE + "/webservice/pluginfile.php/4/assignfeedback_editpdf/download/0/feedback.pdf")
+    assert "Expand the evaluation" in out["text"]
+
+
+async def test_read_file_paging():
+    small = Settings(**{**SETTINGS.__dict__, "max_chars": 60})
+    server = build_server(small, transport=transport)
+    out = await call(server, "read_file",
+                     url=BASE + "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf")
+    assert out["showing"] == "pages 1-1" and out["continue_with_start"] == 2
+    out = await call(server, "read_file", start=2,
+                     url=BASE + "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf")
+    assert "2000 word report" in out["text"]
+
+
+async def test_read_file_refuses_other_hosts(server):
+    with pytest.raises(Exception, match="Only files hosted on ELE"):
+        await call(server, "read_file", url="https://evil.example.com/pluginfile.php/1/x.pdf")
+
+
+async def test_search_falls_back_when_global_search_off(server):
+    out = await call(server, "search_materials", query="lecture slides")
+    assert out["engine"] == "title_match"
+    assert out["results"][0]["name"] == "Lecture 1 slides"
+
+
+async def test_announcements(server):
+    out = await call(server, "get_announcements", course="ECM1414")
+    assert out["announcements"][0]["message"] == "Now in Harrison 101"
+
+
+async def test_lectures_and_transcript(server):
+    out = await call(server, "list_lectures", course="ECM1414")
+    assert out["lectures"][0]["title"] == "Lecture 3: Heaps"
+    assert out["lectures"][0]["start_utc"] == "2026-10-14T08:30:00Z"
+    out = await call(server, "get_lecture_transcript", lecture_id="s1")
+    assert "[00:01] Today: binary heaps." in out["text"]
+    assert "[01:05] Sift down is O(log n)." in out["text"]
+
+
+async def test_bad_token_is_a_clear_error():
+    bad = Settings(**{**SETTINGS.__dict__, "ele_token": "wrong"})
+    server = build_server(bad, transport=transport)
+    with pytest.raises(Exception, match="expired or lacks access"):
+        await call(server, "list_courses")
+
+
+async def test_course_matching(server):
+    # ECM140 matches only a finished module: still found
+    assert (await call(server, "get_grades", course="ECM1400"))["course"] == "Programming"
+    # ECM141 matches two current modules: the assistant is asked to choose
+    with pytest.raises(Exception, match="several courses"):
+        await call(server, "get_grades", course="ECM141")
+
+
+async def test_tokens_never_logged(server, caplog):
+    import logging
+    caplog.set_level(logging.DEBUG)
+    await call(server, "read_file", url=BASE + "/webservice/pluginfile.php/3/mod_resource/content/1/spec.docx")
+    assert TOKEN not in caplog.text

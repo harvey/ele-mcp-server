@@ -1,0 +1,34 @@
+[project]
+name = "exeter-ele-mcp"
+version = "0.1.0"
+description = "MCP server giving AI assistants read-only, per-student access to ELE (Moodle) and Panopto"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "mcp>=2.2",
+    "httpx>=0.27",
+    "pydantic>=2.7",
+    "pymupdf>=1.24",      # PDF text
+    "python-pptx>=1.0",   # PowerPoint slides + speaker notes
+    "python-docx>=1.1",   # Word
+    "openpyxl>=3.1",      # Excel
+    "beautifulsoup4>=4.12",
+    "tzdata>=2024.1",
+]
+
+[project.scripts]
+exeter-ele-mcp = "exeter_ele_mcp.server:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/exeter_ele_mcp"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["src"]
