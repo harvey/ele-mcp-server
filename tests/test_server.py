@@ -1,17 +1,23 @@
+import dataclasses
 import json
 
 import pytest
+from fake_ele import BASE, PANOPTO, TOKEN, transport
 
 from exeter_ele_mcp.config import Settings
 from exeter_ele_mcp.moodle import flatten_params
 from exeter_ele_mcp.panopto import start_time_utc
 from exeter_ele_mcp.server import build_server
 
-from fake_ele import BASE, PANOPTO, TOKEN, transport
-
-SETTINGS = Settings(ele_base_url=BASE, ele_token=TOKEN, ele_service="moodle_mobile_app",
-                    panopto_base_url=PANOPTO, panopto_token="p-token", timezone="Europe/London",
-                    max_file_bytes=10 * 1024 * 1024, max_chars=20000)
+SETTINGS = Settings(
+    ele_base_url=BASE,
+    ele_token=TOKEN,
+    panopto_base_url=PANOPTO,
+    panopto_token="p-token",
+    timezone="Europe/London",
+    max_file_bytes=10 * 1024 * 1024,
+    max_chars=20000,
+)
 
 
 @pytest.fixture
@@ -31,7 +37,10 @@ async def call(server, name, **args) -> dict:
 
 def test_flatten_params():
     assert flatten_params({"courseids": [5, 6], "options": {"x": True}, "skip": None}) == {
-        "courseids[0]": "5", "courseids[1]": "6", "options[x]": "1"}
+        "courseids[0]": "5",
+        "courseids[1]": "6",
+        "options[x]": "1",
+    }
 
 
 def test_panopto_start_time_is_uk_wall_clock():
@@ -46,9 +55,19 @@ def test_panopto_start_time_is_uk_wall_clock():
 async def test_all_tools_listed_and_read_only(server):
     tools = await server.list_tools()
     names = {t.name for t in tools}
-    assert names == {"list_courses", "get_course_contents", "get_deadlines", "get_assignment", "get_grades",
-                     "get_quiz_results", "get_announcements", "search_materials", "read_file",
-                     "list_lectures", "get_lecture_transcript"}
+    assert names == {
+        "list_courses",
+        "get_course_contents",
+        "get_deadlines",
+        "get_assignment",
+        "get_grades",
+        "get_quiz_results",
+        "get_announcements",
+        "search_materials",
+        "read_file",
+        "list_lectures",
+        "get_lecture_transcript",
+    }
     assert all(t.annotations.read_only_hint for t in tools)
 
 
@@ -60,10 +79,11 @@ async def test_list_courses_hides_past(server):
 
 async def test_deadlines_soonest_first_and_course_filter(server):
     out = await call(server, "get_deadlines")
-    assert [d["name"] for d in out["deadlines"]] == ["Quiz 2", "Coursework 1: Priority queues"]
-    assert out["deadlines"][1]["cmid"] == 9001
-    out = await call(server, "get_deadlines", course="ECM1414")
-    assert [d["name"] for d in out["deadlines"]] == ["Coursework 1: Priority queues"]
+    assert [d["name"] for d in out["deadlines"]] == ["Lab 4", "Quiz 2", "Coursework 1: Priority queues"]
+    assert out["deadlines"][0]["overdue"] is True  # five days late: still listed
+    assert out["deadlines"][2]["cmid"] == 9001
+    out = await call(server, "get_deadlines", course="ECM1415")
+    assert out["deadlines"] == []
 
 
 async def test_assignment_brief_grade_weight_and_feedback(server):
@@ -98,20 +118,30 @@ async def test_read_powerpoint_with_notes_and_tables(server):
 async def test_read_docx_and_feedback_pdf(server):
     out = await call(server, "read_file", url=BASE + "/pluginfile.php/3/mod_resource/content/1/spec.docx")
     assert "# Coursework 1" in out["text"] and "Criterion | Marks" in out["text"]
-    out = await call(server, "read_file",
-                     url=BASE + "/webservice/pluginfile.php/4/assignfeedback_editpdf/download/0/feedback.pdf")
+    out = await call(
+        server, "read_file", url=BASE + "/webservice/pluginfile.php/4/assignfeedback_editpdf/download/0/feedback.pdf"
+    )
     assert "Expand the evaluation" in out["text"]
 
 
 async def test_read_file_paging():
-    small = Settings(**{**SETTINGS.__dict__, "max_chars": 60})
+    small = dataclasses.replace(SETTINGS, max_chars=60)
     server = build_server(small, transport=transport)
-    out = await call(server, "read_file",
-                     url=BASE + "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf")
+    out = await call(
+        server, "read_file", url=BASE + "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf"
+    )
     assert out["showing"] == "pages 1-1" and out["continue_with_start"] == 2
-    out = await call(server, "read_file", start=2,
-                     url=BASE + "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf")
+    out = await call(
+        server, "read_file", start=2, url=BASE + "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf"
+    )
     assert "2000 word report" in out["text"]
+
+
+async def test_read_html_file_and_access_error(server):
+    out = await call(server, "read_file", url=BASE + "/pluginfile.php/5/mod_resource/content/1/notes.html")
+    assert "Heaps are complete binary trees." in out["text"]
+    with pytest.raises(Exception, match="no access or session expired"):
+        await call(server, "read_file", url=BASE + "/pluginfile.php/6/mod_resource/content/1/locked.pdf")
 
 
 async def test_read_file_refuses_other_hosts(server):
@@ -140,7 +170,7 @@ async def test_lectures_and_transcript(server):
 
 
 async def test_bad_token_is_a_clear_error():
-    bad = Settings(**{**SETTINGS.__dict__, "ele_token": "wrong"})
+    bad = dataclasses.replace(SETTINGS, ele_token="wrong")
     server = build_server(bad, transport=transport)
     with pytest.raises(Exception, match="expired or lacks access"):
         await call(server, "list_courses")
@@ -156,6 +186,7 @@ async def test_course_matching(server):
 
 async def test_tokens_never_logged(server, caplog):
     import logging
+
     caplog.set_level(logging.DEBUG)
     await call(server, "read_file", url=BASE + "/webservice/pluginfile.php/3/mod_resource/content/1/spec.docx")
     assert TOKEN not in caplog.text

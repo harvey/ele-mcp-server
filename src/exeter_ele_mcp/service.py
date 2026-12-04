@@ -27,6 +27,9 @@ def _cmid_from_url(url: str | None) -> int | None:
     return int(value) if value.isdigit() else None
 
 
+OVERDUE_LOOKBACK_DAYS = 28
+
+
 class ToolError(Exception):
     """A problem to report to the assistant in plain words."""
 
@@ -45,8 +48,7 @@ class Service:
             return None
         dt = datetime.fromtimestamp(int(ts), self.tz)
         days = (int(ts) - time.time()) / 86400
-        return {"local": dt.strftime("%a %d %b %Y, %H:%M"), "iso": dt.isoformat(),
-                "days_left": round(days, 1)}
+        return {"local": dt.strftime("%a %d %b %Y, %H:%M"), "iso": dt.isoformat(), "days_left": round(days, 1)}
 
     @staticmethod
     def text(html: str | None, limit: int = 4000) -> str:
@@ -57,8 +59,12 @@ class Service:
 
     @staticmethod
     def file_entry(f: dict) -> dict:
-        return {"name": f.get("filename"), "url": f.get("fileurl"), "type": f.get("mimetype"),
-                "size_kb": round((f.get("filesize") or 0) / 1024)}
+        return {
+            "name": f.get("filename"),
+            "url": f.get("fileurl"),
+            "type": f.get("mimetype"),
+            "size_kb": round((f.get("filesize") or 0) / 1024),
+        }
 
     async def resolve_course(self, course: str | int) -> dict:
         """Accept a course id, a module code (ECM1414), a shortname or part of the full name."""
@@ -71,8 +77,7 @@ class Service:
         exact = [c for c in courses if (c.get("shortname") or "").lower() == q]
         if exact:
             return exact[0]
-        hits = [c for c in courses
-                if q in (c.get("shortname") or "").lower() or q in (c.get("fullname") or "").lower()]
+        hits = [c for c in courses if q in (c.get("shortname") or "").lower() or q in (c.get("fullname") or "").lower()]
         if len(hits) > 1:
             now = time.time()
             current = [c for c in hits if not c.get("enddate") or c["enddate"] > now]
@@ -94,9 +99,16 @@ class Service:
             ended = bool(c.get("enddate")) and c["enddate"] < now
             if ended and not include_past:
                 continue
-            out.append({"id": c["id"], "code": c.get("shortname"), "name": c.get("fullname"),
-                        "progress_pct": c.get("progress"), "ended": ended,
-                        "url": f"{self.moodle.base_url}/course/view.php?id={c['id']}"})
+            out.append(
+                {
+                    "id": c["id"],
+                    "code": c.get("shortname"),
+                    "name": c.get("fullname"),
+                    "progress_pct": c.get("progress"),
+                    "ended": ended,
+                    "url": f"{self.moodle.base_url}/course/view.php?id={c['id']}",
+                }
+            )
         return {"courses": out, "hidden_past_courses": len(courses) - len(out)}
 
     async def get_course_contents(self, course: str | int, section: str | None = None) -> dict:
@@ -110,8 +122,12 @@ class Service:
             for m in sec.get("modules", []):
                 if not m.get("uservisible", True):
                     continue
-                item: dict[str, Any] = {"cmid": m.get("id"), "type": m.get("modname"), "name": m.get("name"),
-                                        "url": m.get("url")}
+                item: dict[str, Any] = {
+                    "cmid": m.get("id"),
+                    "type": m.get("modname"),
+                    "name": m.get("name"),
+                    "url": m.get("url"),
+                }
                 if m.get("description"):
                     item["description"] = self.text(m["description"], 600)
                 files = [self.file_entry(f) for f in m.get("contents") or [] if f.get("type") == "file"]
@@ -121,34 +137,41 @@ class Service:
                     item.setdefault("dates", {})[d.get("label", "date")] = self.when(d.get("timestamp"))
                 mods.append(item)
             if mods or sec.get("summary"):
-                out.append({"section": sec.get("name"), "summary": self.text(sec.get("summary"), 800),
-                            "items": mods})
+                out.append({"section": sec.get("name"), "summary": self.text(sec.get("summary"), 800), "items": mods})
         return {"course": c.get("fullname"), "course_id": c["id"], "sections": out}
 
     # --- deadlines and assignments ---------------------------------------------------------------
 
     async def get_deadlines(self, days_ahead: int = 30, course: str | int | None = None) -> dict:
         now = int(time.time())
-        events = await self.moodle.action_events(now - 86400, now + days_ahead * 86400, limit=50)
+        # Look back too: Moodle keeps overdue work in the action list until it is done.
+        events = await self.moodle.action_events(
+            now - OVERDUE_LOOKBACK_DAYS * 86400, now + days_ahead * 86400, limit=50
+        )
         course_id = (await self.resolve_course(course))["id"] if course else None
         out = []
         for e in events:
             if course_id and (e.get("course") or {}).get("id") != course_id:
                 continue
             action = e.get("action") or {}
-            out.append({
-                "name": e.get("activityname") or e.get("name"),
-                "type": e.get("modulename"),
-                "course": (e.get("course") or {}).get("shortname"),
-                "due": self.when(e.get("timesort")),
-                "overdue": bool(e.get("overdue")) or (e.get("timesort") or 0) < now,
-                "to_do": action.get("name"),
-                "cmid": _cmid_from_url(e.get("url")),
-                "url": e.get("url"),
-            })
+            out.append(
+                {
+                    "name": e.get("activityname") or e.get("name"),
+                    "type": e.get("modulename"),
+                    "course": (e.get("course") or {}).get("shortname"),
+                    "due": self.when(e.get("timesort")),
+                    "overdue": bool(e.get("overdue")) or (e.get("timesort") or 0) < now,
+                    "to_do": action.get("name"),
+                    "cmid": _cmid_from_url(e.get("url")),
+                    "url": e.get("url"),
+                }
+            )
         out.sort(key=lambda x: (x["due"] or {}).get("iso", ""))
-        return {"deadlines": out, "window_days": days_ahead,
-                "note": "Only items still needing action are listed; finished work drops off."}
+        return {
+            "deadlines": out,
+            "window_days": days_ahead,
+            "note": "Only items still needing action are listed; finished work drops off.",
+        }
 
     async def _find_assignment(self, assignment: str | int, course: str | int | None) -> dict:
         course_ids = [(await self.resolve_course(course))["id"]] if course else None
@@ -166,8 +189,9 @@ class Service:
         names = "; ".join(f"{a['name']} [{a['_course']['shortname']}] (cmid {a['cmid']})" for a in hits[:10])
         raise ToolError(f"Several assignments match: {names}. Pass the cmid.")
 
-    async def get_assignment(self, assignment: str | int, course: str | int | None = None,
-                             read_brief: bool = True) -> dict:
+    async def get_assignment(
+        self, assignment: str | int, course: str | int | None = None, read_brief: bool = True
+    ) -> dict:
         a = await self._find_assignment(assignment, course)
         status, grades = await asyncio.gather(
             self.moodle.submission_status(a["id"]),
@@ -176,7 +200,9 @@ class Service:
         )
         brief_files = [self.file_entry(f) for f in a.get("introattachments") or []]
         out: dict[str, Any] = {
-            "name": a.get("name"), "cmid": a.get("cmid"), "course": a["_course"]["shortname"],
+            "name": a.get("name"),
+            "cmid": a.get("cmid"),
+            "course": a["_course"]["shortname"],
             "url": f"{self.moodle.base_url}/mod/assign/view.php?id={a['cmid']}",
             "opens": self.when(a.get("allowsubmissionsfromdate")),
             "due": self.when(a.get("duedate")),
@@ -196,14 +222,20 @@ class Service:
     def _submission(self, st: dict) -> dict:
         last = st.get("lastattempt") or {}
         sub = last.get("submission") or last.get("teamsubmission") or {}
-        out: dict[str, Any] = {"submission": {
-            "status": sub.get("status", "nosubmission"),
-            "last_modified": self.when(sub.get("timemodified")),
-            "grading_status": last.get("gradingstatus"),
-            "extension_due": self.when(last.get("extensionduedate")),
-            "files": [self.file_entry(f) for p in sub.get("plugins") or []
-                      for fa in p.get("fileareas") or [] for f in fa.get("files") or []],
-        }}
+        out: dict[str, Any] = {
+            "submission": {
+                "status": sub.get("status", "nosubmission"),
+                "last_modified": self.when(sub.get("timemodified")),
+                "grading_status": last.get("gradingstatus"),
+                "extension_due": self.when(last.get("extensionduedate")),
+                "files": [
+                    self.file_entry(f)
+                    for p in sub.get("plugins") or []
+                    for fa in p.get("fileareas") or []
+                    for f in fa.get("files") or []
+                ],
+            }
+        }
         fb = st.get("feedback")
         if fb:
             comments, files = [], []
@@ -217,7 +249,7 @@ class Service:
                 "grade": self.text(fb.get("gradefordisplay"), 200) or (fb.get("grade") or {}).get("grade"),
                 "graded_on": self.when(fb.get("gradeddate")),
                 "comments": comments,
-                "feedback_files": files,   # annotated PDFs, marking rubrics: pass to read_file
+                "feedback_files": files,  # annotated PDFs, marking rubrics: pass to read_file
             }
         return out
 
@@ -265,61 +297,97 @@ class Service:
         if course is None:
             totals = await self.moodle.course_grades()
             by_id = {c["id"]: c for c in await self.moodle.courses()}
-            return {"course_totals": [
-                {"course": (by_id.get(g["courseid"]) or {}).get("shortname", g["courseid"]),
-                 "course_id": g["courseid"], "grade": g.get("grade"), "raw": g.get("rawgrade")}
-                for g in totals]}
+            return {
+                "course_totals": [
+                    {
+                        "course": (by_id.get(g["courseid"]) or {}).get("shortname", g["courseid"]),
+                        "course_id": g["courseid"],
+                        "grade": g.get("grade"),
+                        "raw": g.get("rawgrade"),
+                    }
+                    for g in totals
+                ]
+            }
         c = await self.resolve_course(course)
-        rows = [self._grade_row(g) for ug in await self.moodle.grade_items(c["id"])
-                for g in ug.get("gradeitems", [])]
-        return {"course": c.get("fullname"), "items": rows,
-                "note": "Weights come from the ELE gradebook. If an item has no weight here, the module "
-                        "handbook or assessment brief is the authority."}
+        rows = [self._grade_row(g) for ug in await self.moodle.grade_items(c["id"]) for g in ug.get("gradeitems", [])]
+        return {
+            "course": c.get("fullname"),
+            "items": rows,
+            "note": "Weights come from the ELE gradebook. If an item has no weight here, the module "
+            "handbook or assessment brief is the authority.",
+        }
 
     # --- quizzes, announcements, pages, search ---------------------------------------------------
 
     async def get_quiz_results(self, course: str | int) -> dict:
         c = await self.resolve_course(course)
         quizzes = await self.moodle.quizzes([c["id"]])
-        attempts = await asyncio.gather(*(self.moodle.quiz_attempts(q["id"]) for q in quizzes),
-                                        return_exceptions=True)
+        attempts = await asyncio.gather(*(self.moodle.quiz_attempts(q["id"]) for q in quizzes), return_exceptions=True)
         out = []
-        for q, atts in zip(quizzes, attempts):
-            out.append({
-                "quiz": q.get("name"), "cmid": q.get("coursemodule"),
-                "closes": self.when(q.get("timeclose")), "max_grade": q.get("grade"),
-                "attempts": [] if isinstance(atts, Exception) else [
-                    {"attempt": t.get("attempt"), "state": t.get("state"),
-                     "finished": self.when(t.get("timefinish")), "marks": t.get("sumgrades")}
-                    for t in atts],
-            })
+        for q, atts in zip(quizzes, attempts, strict=True):
+            out.append(
+                {
+                    "quiz": q.get("name"),
+                    "cmid": q.get("coursemodule"),
+                    "closes": self.when(q.get("timeclose")),
+                    "max_grade": q.get("grade"),
+                    "attempts": []
+                    if isinstance(atts, Exception)
+                    else [
+                        {
+                            "attempt": t.get("attempt"),
+                            "state": t.get("state"),
+                            "finished": self.when(t.get("timefinish")),
+                            "marks": t.get("sumgrades"),
+                        }
+                        for t in atts
+                    ],
+                }
+            )
         return {"course": c.get("fullname"), "quizzes": out}
 
     async def get_announcements(self, course: str | int | None = None, limit: int = 5) -> dict:
-        course_ids = [(await self.resolve_course(course))["id"]] if course else \
-            [c["id"] for c in (await self.list_courses())["courses"]]
+        course_ids = (
+            [(await self.resolve_course(course))["id"]]
+            if course
+            else [c["id"] for c in (await self.list_courses())["courses"]]
+        )
         forums = [f for f in await self.moodle.forums(course_ids) if f.get("type") == "news"]
-        discussions = await asyncio.gather(*(self.moodle.forum_discussions(f["id"], limit) for f in forums),
-                                           return_exceptions=True)
+        discussions = await asyncio.gather(
+            *(self.moodle.forum_discussions(f["id"], limit) for f in forums), return_exceptions=True
+        )
         out = []
-        for f, ds in zip(forums, discussions):
+        for f, ds in zip(forums, discussions, strict=True):
             if isinstance(ds, Exception):
                 continue
             for d in ds:
-                out.append({"course_id": f.get("course"), "subject": d.get("subject") or d.get("name"),
-                            "posted": self.when(d.get("created") or d.get("timemodified")),
-                            "author": d.get("userfullname"), "message": self.text(d.get("message"), 2000),
-                            "attachments": [self.file_entry(a) for a in d.get("attachments") or []]})
+                out.append(
+                    {
+                        "course_id": f.get("course"),
+                        "subject": d.get("subject") or d.get("name"),
+                        "posted": self.when(d.get("created") or d.get("timemodified")),
+                        "author": d.get("userfullname"),
+                        "message": self.text(d.get("message"), 2000),
+                        "attachments": [self.file_entry(a) for a in d.get("attachments") or []],
+                    }
+                )
         out.sort(key=lambda x: (x["posted"] or {}).get("iso", ""), reverse=True)
-        return {"announcements": out[: limit * 3]}
+        return {"announcements": out[:limit]}
 
     async def search_materials(self, query: str, course: str | int | None = None) -> dict:
         course_ids = [(await self.resolve_course(course))["id"]] if course else None
         try:  # Moodle Global Search indexes file contents too, when the site has it enabled.
             res = await self.moodle.global_search(query, course_ids)
-            hits = [{"title": self.text(r.get("title"), 200), "course": r.get("coursefullname"),
-                     "snippet": self.text(r.get("content"), 400), "url": r.get("docurl") or r.get("contexturl"),
-                     "type": r.get("componentname")} for r in res.get("results", [])]
+            hits = [
+                {
+                    "title": self.text(r.get("title"), 200),
+                    "course": r.get("coursefullname"),
+                    "snippet": self.text(r.get("content"), 400),
+                    "url": r.get("docurl") or r.get("contexturl"),
+                    "type": r.get("componentname"),
+                }
+                for r in res.get("results", [])
+            ]
             return {"engine": "moodle_global_search", "results": hits}
         except MoodleError:
             pass
@@ -333,15 +401,23 @@ class Service:
                 continue
             for sec in cc["sections"]:
                 for item in sec["items"]:
-                    hay = " ".join([item.get("name") or "", item.get("description") or "", sec["section"] or "",
-                                    *[f["name"] or "" for f in item.get("files", [])]]).lower()
+                    hay = " ".join(
+                        [
+                            item.get("name") or "",
+                            item.get("description") or "",
+                            sec["section"] or "",
+                            *[f["name"] or "" for f in item.get("files", [])],
+                        ]
+                    ).lower()
                     score = sum(t in hay for t in terms)
                     if score:
                         hits.append((score, {"course": cc["course"], "section": sec["section"], **item}))
         hits.sort(key=lambda h: -h[0])
-        return {"engine": "title_match",
-                "note": "Matched on titles and descriptions only. Use read_file on a result to read it.",
-                "results": [h[1] for h in hits[:25]]}
+        return {
+            "engine": "title_match",
+            "note": "Matched on titles and descriptions only. Use read_file on a result to read it.",
+            "results": [h[1] for h in hits[:25]],
+        }
 
     # --- files -----------------------------------------------------------------------------------
 
@@ -367,12 +443,13 @@ class Service:
             raise ToolError("Lecture recordings are not connected on this server.")
         return self.panopto
 
-    async def list_lectures(self, course: str | int | None = None, query: str | None = None,
-                            limit: int = 20) -> dict:
+    async def list_lectures(self, course: str | int | None = None, query: str | None = None, limit: int = 20) -> dict:
         p = self._need_panopto()
         try:
             if course:
                 c = await self.resolve_course(course)
+                # Panopto folders created by the Moodle integration are named after the module, and ELE
+                # shortnames look like ECM1414_A_2_202526: search by the module code part.
                 code = (c.get("shortname") or "").split("_")[0] or c.get("fullname")
                 folders = await p.search_folders(code)
                 sessions = []
@@ -396,7 +473,6 @@ class Service:
         except PanoptoError as exc:
             raise ToolError(str(exc)) from exc
         if not srt:
-            return {**session_summary(session), "transcript": None,
-                    "note": "This recording has no captions available."}
-        doc = documents._flowing(documents.TEXT, srt_to_text(srt))
+            return {**session_summary(session), "transcript": None, "note": "This recording has no captions available."}
+        doc = documents.paged_text(documents.TEXT, srt_to_text(srt))
         return {**session_summary(session), **doc.render(start=start, max_chars=self.s.max_chars)}

@@ -63,4 +63,5 @@ class SsoTokenResolver:
         if access is None:
             raise PermissionError("Not signed in.")
         raise NotImplementedError(
-            "SsoTokenResolver needs the university's token store; see PROPOSAL.md, 'Authentication'.")
+            "SsoTokenResolver needs the university's token store; see PROPOSAL.md, 'Authentication'."
+        )

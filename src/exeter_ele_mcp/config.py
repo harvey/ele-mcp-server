@@ -23,16 +23,11 @@ def _load_dotenv(path: Path) -> None:
 class Settings:
     ele_base_url: str
     ele_token: str | None
-    ele_service: str
     panopto_base_url: str | None
     panopto_token: str | None
     timezone: str
     max_file_bytes: int
     max_chars: int
-
-    @property
-    def panopto_enabled(self) -> bool:
-        return bool(self.panopto_base_url and self.panopto_token)
 
 
 def load_settings(env_file: Path | None = None) -> Settings:
@@ -41,7 +36,6 @@ def load_settings(env_file: Path | None = None) -> Settings:
     return Settings(
         ele_base_url=env("ELE_BASE_URL", "https://ele.exeter.ac.uk").rstrip("/"),
         ele_token=env("ELE_TOKEN") or None,
-        ele_service=env("ELE_SERVICE", "moodle_mobile_app"),
         panopto_base_url=(env("PANOPTO_BASE_URL") or "").rstrip("/") or None,
         panopto_token=env("PANOPTO_TOKEN") or None,
         timezone=env("ELE_MCP_TIMEZONE", "Europe/London"),

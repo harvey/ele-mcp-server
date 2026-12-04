@@ -60,31 +60,73 @@ def make_docx() -> bytes:
 
 
 FILES = {
-    "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf":
-        (make_pdf(["Coursework 1 brief", "Submit a 2000 word report. Worth 40% of the module."]), "application/pdf"),
-    "/webservice/pluginfile.php/2/mod_resource/content/1/week1.pptx":
-        (make_pptx(), "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
-    "/webservice/pluginfile.php/3/mod_resource/content/1/spec.docx":
-        (make_docx(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
-    "/webservice/pluginfile.php/4/assignfeedback_editpdf/download/0/feedback.pdf":
-        (make_pdf(["Good structure. Expand the evaluation."]), "application/pdf"),
+    "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf": (
+        make_pdf(["Coursework 1 brief", "Submit a 2000 word report. Worth 40% of the module."]),
+        "application/pdf",
+    ),
+    "/webservice/pluginfile.php/2/mod_resource/content/1/week1.pptx": (
+        make_pptx(),
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ),
+    "/webservice/pluginfile.php/3/mod_resource/content/1/spec.docx": (
+        make_docx(),
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ),
+    "/webservice/pluginfile.php/5/mod_resource/content/1/notes.html": (
+        b"<html><body><h1>Revision notes</h1><p>Heaps are <b>complete</b> binary trees.</p></body></html>",
+        "text/html",
+    ),
+    "/webservice/pluginfile.php/6/mod_resource/content/1/locked.pdf": (
+        b'{"error":"Access denied","errorcode":"accessexception"}',
+        "application/json",
+    ),
+    "/webservice/pluginfile.php/4/assignfeedback_editpdf/download/0/feedback.pdf": (
+        make_pdf(["Good structure. Expand the evaluation."]),
+        "application/pdf",
+    ),
 }
 
 COURSES = [
-    {"id": 10, "shortname": "ECM1414_A_2_202526", "fullname": "Data Structures and Algorithms",
-     "progress": 40, "enddate": NOW + 90 * DAY},
-    {"id": 11, "shortname": "ECM1400_A_1_202425", "fullname": "Programming", "progress": 100,
-     "enddate": NOW - 200 * DAY},
-    {"id": 12, "shortname": "ECM1415_A_2_202526", "fullname": "Discrete Mathematics", "progress": 10,
-     "enddate": NOW + 90 * DAY},
+    {
+        "id": 10,
+        "shortname": "ECM1414_A_2_202526",
+        "fullname": "Data Structures and Algorithms",
+        "progress": 40,
+        "enddate": NOW + 90 * DAY,
+    },
+    {
+        "id": 11,
+        "shortname": "ECM1400_A_1_202425",
+        "fullname": "Programming",
+        "progress": 100,
+        "enddate": NOW - 200 * DAY,
+    },
+    {
+        "id": 12,
+        "shortname": "ECM1415_A_2_202526",
+        "fullname": "Discrete Mathematics",
+        "progress": 10,
+        "enddate": NOW + 90 * DAY,
+    },
 ]
 
 ASSIGN = {
-    "id": 501, "cmid": 9001, "name": "Coursework 1: Priority queues", "duedate": NOW + 8 * DAY,
-    "cutoffdate": NOW + 10 * DAY, "allowsubmissionsfromdate": NOW - 20 * DAY, "grade": 100,
+    "id": 501,
+    "cmid": 9001,
+    "name": "Coursework 1: Priority queues",
+    "duedate": NOW + 8 * DAY,
+    "cutoffdate": NOW + 10 * DAY,
+    "allowsubmissionsfromdate": NOW - 20 * DAY,
+    "grade": 100,
     "intro": "<p>Read the <b>brief</b>.</p>",
-    "introattachments": [{"filename": "brief.pdf", "mimetype": "application/pdf", "filesize": 2048,
-                          "fileurl": BASE + "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf"}],
+    "introattachments": [
+        {
+            "filename": "brief.pdf",
+            "mimetype": "application/pdf",
+            "filesize": 2048,
+            "fileurl": BASE + "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf",
+        }
+    ],
 }
 
 
@@ -95,46 +137,138 @@ def ws(function: str, params: dict) -> object:
         assert params["userid"] == ["77"]
         return COURSES
     if function == "core_course_get_contents":
-        return [{"name": "Week 1", "summary": "<p>Intro week</p>", "modules": [
-            {"id": 9100, "modname": "resource", "name": "Lecture 1 slides", "url": BASE + "/mod/resource/view.php?id=9100",
-             "contents": [{"type": "file", "filename": "week1.pptx", "filesize": 30000,
-                           "mimetype": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                           "fileurl": BASE + "/webservice/pluginfile.php/2/mod_resource/content/1/week1.pptx"}]},
-            {"id": 9001, "modname": "assign", "name": "Coursework 1: Priority queues",
-             "url": BASE + "/mod/assign/view.php?id=9001",
-             "dates": [{"label": "Due:", "timestamp": NOW + 8 * DAY}]},
-        ]}]
+        return [
+            {
+                "name": "Week 1",
+                "summary": "<p>Intro week</p>",
+                "modules": [
+                    {
+                        "id": 9100,
+                        "modname": "resource",
+                        "name": "Lecture 1 slides",
+                        "url": BASE + "/mod/resource/view.php?id=9100",
+                        "contents": [
+                            {
+                                "type": "file",
+                                "filename": "week1.pptx",
+                                "filesize": 30000,
+                                "mimetype": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                                "fileurl": BASE + "/webservice/pluginfile.php/2/mod_resource/content/1/week1.pptx",
+                            }
+                        ],
+                    },
+                    {
+                        "id": 9001,
+                        "modname": "assign",
+                        "name": "Coursework 1: Priority queues",
+                        "url": BASE + "/mod/assign/view.php?id=9001",
+                        "dates": [{"label": "Due:", "timestamp": NOW + 8 * DAY}],
+                    },
+                ],
+            }
+        ]
     if function == "core_calendar_get_action_events_by_timesort":
-        return {"events": [
-            {"name": "Coursework 1 is due", "activityname": "Coursework 1: Priority queues", "modulename": "assign",
-             "course": {"id": 10, "shortname": "ECM1414_A_2_202526"}, "timesort": NOW + 8 * DAY,
-             "url": BASE + "/mod/assign/view.php?id=9001", "action": {"name": "Add submission"}},
-            {"name": "Quiz 2 closes", "activityname": "Quiz 2", "modulename": "quiz",
-             "course": {"id": 11, "shortname": "ECM1400_A_1_202425"}, "timesort": NOW + 2 * DAY,
-             "url": BASE + "/mod/quiz/view.php?id=9500", "action": {"name": "Attempt quiz"}},
-        ]}
+        since = int(params["timesortfrom"][0])
+        return {
+            "events": [
+                e
+                for e in [
+                    {
+                        "name": "Lab 4 is due",
+                        "activityname": "Lab 4",
+                        "modulename": "assign",
+                        "course": {"id": 10, "shortname": "ECM1414_A_2_202526"},
+                        "timesort": NOW - 5 * DAY,
+                        "overdue": True,
+                        "url": BASE + "/mod/assign/view.php?id=9004",
+                        "action": {"name": "Add submission"},
+                    },
+                    {
+                        "name": "Coursework 1 is due",
+                        "activityname": "Coursework 1: Priority queues",
+                        "modulename": "assign",
+                        "course": {"id": 10, "shortname": "ECM1414_A_2_202526"},
+                        "timesort": NOW + 8 * DAY,
+                        "url": BASE + "/mod/assign/view.php?id=9001",
+                        "action": {"name": "Add submission"},
+                    },
+                    {
+                        "name": "Quiz 2 closes",
+                        "activityname": "Quiz 2",
+                        "modulename": "quiz",
+                        "course": {"id": 11, "shortname": "ECM1400_A_1_202425"},
+                        "timesort": NOW + 2 * DAY,
+                        "url": BASE + "/mod/quiz/view.php?id=9500",
+                        "action": {"name": "Attempt quiz"},
+                    },
+                ]
+                if e["timesort"] >= since
+            ]
+        }
     if function == "mod_assign_get_assignments":
-        return {"courses": [{"id": 10, "shortname": "ECM1414_A_2_202526", "fullname": "DSA",
-                             "assignments": [ASSIGN]}]}
+        return {"courses": [{"id": 10, "shortname": "ECM1414_A_2_202526", "fullname": "DSA", "assignments": [ASSIGN]}]}
     if function == "mod_assign_get_submission_status":
-        return {"lastattempt": {"submission": {"status": "submitted", "timemodified": NOW - DAY, "plugins": []},
-                                "gradingstatus": "graded"},
-                "feedback": {"gradefordisplay": "<b>68.00</b> / 100.00", "gradeddate": NOW - 3600,
-                             "plugins": [
-                                 {"type": "comments", "editorfields": [{"text": "<p>Solid work.</p>"}]},
-                                 {"type": "editpdf", "fileareas": [{"files": [
-                                     {"filename": "feedback.pdf", "mimetype": "application/pdf", "filesize": 900,
-                                      "fileurl": BASE + "/webservice/pluginfile.php/4/assignfeedback_editpdf/download/0/feedback.pdf"}]}]},
-                             ]}}
+        return {
+            "lastattempt": {
+                "submission": {"status": "submitted", "timemodified": NOW - DAY, "plugins": []},
+                "gradingstatus": "graded",
+            },
+            "feedback": {
+                "gradefordisplay": "<b>68.00</b> / 100.00",
+                "gradeddate": NOW - 3600,
+                "plugins": [
+                    {"type": "comments", "editorfields": [{"text": "<p>Solid work.</p>"}]},
+                    {
+                        "type": "editpdf",
+                        "fileareas": [
+                            {
+                                "files": [
+                                    {
+                                        "filename": "feedback.pdf",
+                                        "mimetype": "application/pdf",
+                                        "filesize": 900,
+                                        "fileurl": BASE
+                                        + "/webservice/pluginfile.php/4/assignfeedback_editpdf/download/0/feedback.pdf",
+                                    }
+                                ]
+                            }
+                        ],
+                    },
+                ],
+            },
+        }
     if function == "gradereport_user_get_grade_items":
-        return {"usergrades": [{"gradeitems": [
-            {"itemname": "Coursework 1: Priority queues", "itemtype": "mod", "itemmodule": "assign", "cmid": 9001,
-             "gradeformatted": "68.00", "grademax": 100, "percentageformatted": "68.00 %",
-             "weightformatted": "40.00 %", "contributiontocoursetotal": "27.20 %", "feedback": "<p>Solid work.</p>"},
-            {"itemname": "Exam", "itemtype": "mod", "itemmodule": "quiz", "cmid": 9600, "gradeformatted": "-",
-             "grademax": 100, "weightformatted": "60.00 %", "gradeishidden": True},
-            {"itemname": None, "itemtype": "course", "gradeformatted": "27.20", "grademax": 100},
-        ]}]}
+        return {
+            "usergrades": [
+                {
+                    "gradeitems": [
+                        {
+                            "itemname": "Coursework 1: Priority queues",
+                            "itemtype": "mod",
+                            "itemmodule": "assign",
+                            "cmid": 9001,
+                            "gradeformatted": "68.00",
+                            "grademax": 100,
+                            "percentageformatted": "68.00 %",
+                            "weightformatted": "40.00 %",
+                            "contributiontocoursetotal": "27.20 %",
+                            "feedback": "<p>Solid work.</p>",
+                        },
+                        {
+                            "itemname": "Exam",
+                            "itemtype": "mod",
+                            "itemmodule": "quiz",
+                            "cmid": 9600,
+                            "gradeformatted": "-",
+                            "grademax": 100,
+                            "weightformatted": "60.00 %",
+                            "gradeishidden": True,
+                        },
+                        {"itemname": None, "itemtype": "course", "gradeformatted": "27.20", "grademax": 100},
+                    ]
+                }
+            ]
+        }
     if function == "gradereport_overview_get_course_grades":
         return {"grades": [{"courseid": 10, "grade": "27.20", "rawgrade": "27.2"}]}
     if function == "core_search_get_results":
@@ -142,8 +276,16 @@ def ws(function: str, params: dict) -> object:
     if function == "mod_forum_get_forums_by_courses":
         return [{"id": 3, "course": 10, "type": "news", "name": "Announcements"}]
     if function == "mod_forum_get_forum_discussions":
-        return {"discussions": [{"subject": "Room change", "message": "<p>Now in Harrison 101</p>",
-                                 "created": NOW - DAY, "userfullname": "Dr Lecturer"}]}
+        return {
+            "discussions": [
+                {
+                    "subject": "Room change",
+                    "message": "<p>Now in Harrison 101</p>",
+                    "created": NOW - DAY,
+                    "userfullname": "Dr Lecturer",
+                }
+            ]
+        }
     return {"exception": "moodle_exception", "errorcode": "accessexception", "message": "no"}
 
 
@@ -163,15 +305,36 @@ def handler(request: httpx.Request) -> httpx.Response:
         if url.path == "/Panopto/api/v1/folders/search":
             return httpx.Response(200, json={"Results": [{"Id": "f1", "Name": "ECM1414 DSA"}]})
         if url.path == "/Panopto/api/v1/folders/f1/sessions":
-            return httpx.Response(200, json={"Results": [
-                {"Id": "s1", "Name": "Lecture 3: Heaps", "StartTime": "2026-10-14T09:30:00Z", "Duration": 2950,
-                 "Urls": {"ViewerUrl": PANOPTO + "/v?id=s1", "CaptionDownloadUrl": "/Panopto/caps/s1.srt"}}]})
+            return httpx.Response(
+                200,
+                json={
+                    "Results": [
+                        {
+                            "Id": "s1",
+                            "Name": "Lecture 3: Heaps",
+                            "StartTime": "2026-10-14T09:30:00Z",
+                            "Duration": 2950,
+                            "Urls": {"ViewerUrl": PANOPTO + "/v?id=s1", "CaptionDownloadUrl": "/Panopto/caps/s1.srt"},
+                        }
+                    ]
+                },
+            )
         if url.path == "/Panopto/api/v1/sessions/s1":
-            return httpx.Response(200, json={"Id": "s1", "Name": "Lecture 3: Heaps", "StartTime": "2026-10-14T09:30:00Z",
-                                             "Urls": {"CaptionDownloadUrl": "/Panopto/caps/s1.srt"}})
+            return httpx.Response(
+                200,
+                json={
+                    "Id": "s1",
+                    "Name": "Lecture 3: Heaps",
+                    "StartTime": "2026-10-14T09:30:00Z",
+                    "Urls": {"CaptionDownloadUrl": "/Panopto/caps/s1.srt"},
+                },
+            )
         if url.path == "/Panopto/caps/s1.srt":
-            return httpx.Response(200, text="1\n00:00:01,000 --> 00:00:04,000\nToday: binary heaps.\n\n"
-                                             "2\n00:01:05,000 --> 00:01:09,000\nSift down is O(log n).\n")
+            return httpx.Response(
+                200,
+                text="1\n00:00:01,000 --> 00:00:04,000\nToday: binary heaps.\n\n"
+                "2\n00:01:05,000 --> 00:01:09,000\nSift down is O(log n).\n",
+            )
     return httpx.Response(404)
 
 

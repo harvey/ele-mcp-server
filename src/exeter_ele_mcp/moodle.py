@@ -29,7 +29,6 @@ REQUIRED_FUNCTIONS: tuple[str, ...] = (
     "mod_quiz_get_user_attempts",
     "mod_forum_get_forums_by_courses",
     "mod_forum_get_forum_discussions",
-    "mod_page_get_pages_by_courses",
     "core_search_get_results",
 )
 
@@ -59,8 +58,7 @@ def flatten_params(params: dict[str, Any], prefix: str = "") -> dict[str, str]:
 
 
 class MoodleClient:
-    def __init__(self, base_url: str, token: str, *, http: httpx.AsyncClient | None = None,
-                 timeout: float = 30.0):
+    def __init__(self, base_url: str, token: str, *, http: httpx.AsyncClient | None = None, timeout: float = 30.0):
         self.base_url = base_url.rstrip("/")
         self._token = token
         self._http = http or httpx.AsyncClient(timeout=timeout, follow_redirects=True)
@@ -100,16 +98,19 @@ class MoodleClient:
             u, base = urlparse(url), urlparse(self.base_url)
         except ValueError:
             return False
-        return (u.scheme == "https" and u.netloc == base.netloc
-                and ("/pluginfile.php/" in u.path or "/webservice/pluginfile.php/" in u.path))
+        return (
+            u.scheme == "https"
+            and u.netloc == base.netloc
+            and ("/pluginfile.php/" in u.path or "/webservice/pluginfile.php/" in u.path)
+        )
 
     async def download(self, url: str, *, max_bytes: int) -> tuple[bytes, str | None]:
         """Download a pluginfile URL with the student's token. Returns (bytes, content-type)."""
         if not self.is_moodle_file_url(url):
             raise MoodleError("Only files hosted on ELE can be read.")
-        # Moodle serves files to token holders from /webservice/pluginfile.php.
-        url = url.replace("/pluginfile.php/", "/webservice/pluginfile.php/", 1) \
-            if "/webservice/pluginfile.php/" not in url else url
+        # Token holders fetch files from /webservice/pluginfile.php; the plain path needs a browser session.
+        if "/webservice/pluginfile.php/" not in url:
+            url = url.replace("/pluginfile.php/", "/webservice/pluginfile.php/", 1)
         async with self._http.stream("GET", url, params={"token": self._token}) as resp:
             if resp.status_code != 200:
                 raise MoodleError(f"ELE returned HTTP {resp.status_code} for that file.")
@@ -122,11 +123,11 @@ class MoodleClient:
                 if size > max_bytes:
                     raise MoodleError(f"File is larger than the {max_bytes // 1_048_576} MB limit.")
                 chunks.append(chunk)
-            ctype = resp.headers.get("content-type")
-            if ctype and ctype.startswith("text/html") and b"<html" in b"".join(chunks)[:2000].lower():
-                # A login page instead of the file: the token cannot see it.
+            data, ctype = b"".join(chunks), resp.headers.get("content-type")
+            if ctype and ctype.startswith("application/json") and b'"errorcode"' in data[:2000]:
+                # Moodle reports token/access problems on file downloads as a JSON error body.
                 raise MoodleError("ELE did not return the file (no access or session expired).")
-            return b"".join(chunks), ctype
+            return data, ctype
 
     # --- reads -----------------------------------------------------------------------------------
 
@@ -157,16 +158,23 @@ class MoodleClient:
         out = []
         for course in body.get("courses", []):
             for a in course.get("assignments", []):
-                out.append({**a, "_course": {"id": course.get("id"), "shortname": course.get("shortname"),
-                                             "fullname": course.get("fullname")}})
+                out.append(
+                    {
+                        **a,
+                        "_course": {
+                            "id": course.get("id"),
+                            "shortname": course.get("shortname"),
+                            "fullname": course.get("fullname"),
+                        },
+                    }
+                )
         return out
 
     async def submission_status(self, assign_id: int) -> dict:
         return await self.call("mod_assign_get_submission_status", assignid=assign_id)
 
     async def grade_items(self, course_id: int) -> list[dict]:
-        body = await self.call("gradereport_user_get_grade_items", courseid=course_id,
-                               userid=await self.user_id())
+        body = await self.call("gradereport_user_get_grade_items", courseid=course_id, userid=await self.user_id())
         return body.get("usergrades", [])
 
     async def course_grades(self) -> list[dict]:
@@ -185,13 +193,10 @@ class MoodleClient:
         return await self.call("mod_forum_get_forums_by_courses", courseids=course_ids)
 
     async def forum_discussions(self, forum_id: int, per_page: int = 10) -> list[dict]:
-        body = await self.call("mod_forum_get_forum_discussions", forumid=forum_id,
-                               sortorder=1, page=0, perpage=per_page)  # 1 = newest first
+        body = await self.call(
+            "mod_forum_get_forum_discussions", forumid=forum_id, sortorder=1, page=0, perpage=per_page
+        )  # 1 = newest first
         return body.get("discussions", [])
-
-    async def pages(self, course_ids: list[int]) -> list[dict]:
-        body = await self.call("mod_page_get_pages_by_courses", courseids=course_ids)
-        return body.get("pages", [])
 
     async def global_search(self, query: str, course_ids: list[int] | None = None, page: int = 0) -> dict:
         """Moodle's own Global Search. Needs Global Search enabled on the site (Solr/Elastic engine)."""

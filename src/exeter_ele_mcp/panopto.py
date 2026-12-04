@@ -11,7 +11,7 @@ Two behaviours found while building against Exeter's Panopto (recapexeter.cloud.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
@@ -37,7 +37,7 @@ def start_time_utc(value: str | None) -> str | None:
         return None
     if not has_real_offset:
         dt = dt.replace(tzinfo=None).replace(tzinfo=LONDON, fold=0)
-    return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 _SRT_TIME = re.compile(r"^\d\d:\d\d:\d\d[,.]\d{3}\s*-->")
@@ -63,8 +63,7 @@ def srt_to_text(srt: str, *, with_timestamps: bool = True) -> str:
 
 
 class PanoptoClient:
-    def __init__(self, base_url: str, token: str, *, http: httpx.AsyncClient | None = None,
-                 timeout: float = 30.0):
+    def __init__(self, base_url: str, token: str, *, http: httpx.AsyncClient | None = None, timeout: float = 30.0):
         self.base_url = base_url.rstrip("/")
         self._http = http or httpx.AsyncClient(timeout=timeout, follow_redirects=True)
         self._headers = {"Authorization": f"Bearer {token}"}
@@ -74,8 +73,7 @@ class PanoptoClient:
 
     async def _get(self, path: str, **params: Any) -> Any:
         try:
-            resp = await self._http.get(f"{self.base_url}/Panopto/api/v1{path}", params=params,
-                                        headers=self._headers)
+            resp = await self._http.get(f"{self.base_url}/Panopto/api/v1{path}", params=params, headers=self._headers)
         except httpx.HTTPError as exc:
             raise PanoptoError(f"Panopto could not be reached ({type(exc).__name__}).") from exc
         if resp.status_code in (401, 403):
@@ -90,8 +88,9 @@ class PanoptoClient:
         return (await self._get("/folders/search", searchQuery=query)).get("Results", [])
 
     async def folder_sessions(self, folder_id: str, page: int = 0) -> list[dict]:
-        body = await self._get(f"/folders/{folder_id}/sessions", sortField="CreatedDate",
-                               sortOrder="Desc", pageNumber=page)
+        body = await self._get(
+            f"/folders/{folder_id}/sessions", sortField="CreatedDate", sortOrder="Desc", pageNumber=page
+        )
         return body.get("Results", [])
 
     async def search_sessions(self, query: str, page: int = 0) -> list[dict]:
@@ -105,8 +104,10 @@ class PanoptoClient:
         if url and url.startswith("/"):
             url = self.base_url + url
         if not url or urlparse(url).netloc != urlparse(self.base_url).netloc:
-            url = (f"{self.base_url}/Panopto/Pages/Transcription/GenerateSRT.ashx"
-                   f"?id={session['Id']}&language=1")
+            url = (
+                f"{self.base_url}/Panopto/Pages/Transcription/GenerateSRT.ashx"
+                f"?id={session['Id']}&language=1"
+            )  # language=1: English captions
         try:
             resp = await self._http.get(url, headers=self._headers)
         except httpx.HTTPError as exc:

@@ -21,11 +21,31 @@ HTML = "html"
 TEXT = "text"
 
 _EXT_KINDS = {
-    ".pdf": PDF, ".pptx": PPTX, ".ppsx": PPTX, ".docx": DOCX, ".xlsx": XLSX,
-    ".html": HTML, ".htm": HTML,
-    ".txt": TEXT, ".md": TEXT, ".csv": TEXT, ".py": TEXT, ".java": TEXT, ".c": TEXT, ".cpp": TEXT,
-    ".h": TEXT, ".js": TEXT, ".ts": TEXT, ".hs": TEXT, ".sql": TEXT, ".r": TEXT, ".m": TEXT,
-    ".json": TEXT, ".xml": TEXT, ".tex": TEXT, ".ipynb": TEXT,
+    ".pdf": PDF,
+    ".pptx": PPTX,
+    ".ppsx": PPTX,
+    ".docx": DOCX,
+    ".xlsx": XLSX,
+    ".html": HTML,
+    ".htm": HTML,
+    ".txt": TEXT,
+    ".md": TEXT,
+    ".csv": TEXT,
+    ".py": TEXT,
+    ".java": TEXT,
+    ".c": TEXT,
+    ".cpp": TEXT,
+    ".h": TEXT,
+    ".js": TEXT,
+    ".ts": TEXT,
+    ".hs": TEXT,
+    ".sql": TEXT,
+    ".r": TEXT,
+    ".m": TEXT,
+    ".json": TEXT,
+    ".xml": TEXT,
+    ".tex": TEXT,
+    ".ipynb": TEXT,
 }
 _MIME_KINDS = {
     "application/pdf": PDF,
@@ -45,7 +65,7 @@ class UnsupportedDocument(Exception):
 @dataclass
 class Document:
     kind: str
-    unit: str                      # "page", "slide", "sheet" or "part"
+    unit: str  # "page", "slide", "sheet" or "part"
     units: list[str]
     notes: list[str] = field(default_factory=list)
 
@@ -79,7 +99,8 @@ def detect_kind(filename: str | None, mimetype: str | None) -> str | None:
     if ext in LEGACY:
         raise UnsupportedDocument(
             f"{ext} is an old binary Office format; this server reads .pptx/.docx/.xlsx. "
-            "(A deployment can add LibreOffice conversion for these.)")
+            "(A deployment can add LibreOffice conversion for these.)"
+        )
     if ext in _EXT_KINDS:
         return _EXT_KINDS[ext]
     mime = (mimetype or "").split(";")[0].strip().lower()
@@ -103,9 +124,9 @@ def extract(data: bytes, *, filename: str | None = None, mimetype: str | None = 
     if kind == XLSX:
         return _xlsx(data)
     if kind == HTML:
-        return _flowing(HTML, html_to_text(data.decode("utf-8", "replace")))
+        return paged_text(HTML, html_to_text(data.decode("utf-8", "replace")))
     if kind == TEXT:
-        return _flowing(TEXT, data.decode("utf-8", "replace"))
+        return paged_text(TEXT, data.decode("utf-8", "replace"))
     raise UnsupportedDocument(f"Cannot read this file type ({mimetype or filename or 'unknown'}).")
 
 
@@ -127,11 +148,30 @@ def html_to_text(html: str) -> str:
     return "\n".join(" ".join(line.split()) for line in text.splitlines() if line.strip())
 
 
-_BLOCK_TAGS = ["p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "table", "ul", "ol",
-               "section", "article", "blockquote", "pre", "hr"]
+_BLOCK_TAGS = [
+    "p",
+    "div",
+    "li",
+    "tr",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "table",
+    "ul",
+    "ol",
+    "section",
+    "article",
+    "blockquote",
+    "pre",
+    "hr",
+]
 
 
-def _flowing(kind: str, text: str, size: int = 3000) -> Document:
+def paged_text(kind: str, text: str, size: int = 3000) -> Document:
+    """Split flowing text into ~`size`-character parts on line boundaries."""
     parts, buf = [], ""
     for para in text.split("\n"):
         if buf and len(buf) + len(para) > size:
@@ -153,8 +193,10 @@ def _pdf(data: bytes) -> Document:
     notes = []
     blank = sum(1 for p in pages if not p.strip())
     if pages and blank / len(pages) > 0.5:
-        notes.append("Most pages have no text layer (scanned or image-only); text may be missing. "
-                     "OCR is a possible deployment add-on.")
+        notes.append(
+            "Most pages have no text layer (scanned or image-only); text may be missing. "
+            "OCR is a possible deployment add-on."
+        )
     return Document(PDF, "page", pages, notes)
 
 
@@ -196,7 +238,7 @@ def _shape_text(shape, skip=None) -> list[str]:
             if text:
                 out.append("  " * para.level + "- " + text)
     elif shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
-        alt = shape._element.xpath("./p:nvPicPr/p:cNvPr/@descr")
+        alt = shape.element.xpath("./p:nvPicPr/p:cNvPr/@descr")
         out.append(f"[Image: {alt[0]}]" if alt and alt[0].strip() else "[Image]")
     return out
 
@@ -223,7 +265,7 @@ def _docx(data: bytes) -> Document:
             table = docx.table.Table(child, d)
             for row in table.rows:
                 lines.append(" | ".join(cell.text.strip() for cell in row.cells))
-    return _flowing(DOCX, "\n".join(lines))
+    return paged_text(DOCX, "\n".join(lines))
 
 
 def _xlsx(data: bytes, max_rows: int = 500) -> Document:

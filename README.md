@@ -1,4 +1,5 @@
 # ELE MCP Server
+n[![CI](https://github.com/harvey/ele-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/harvey/ele-mcp-server/actions/workflows/ci.yml)
 
 **Let an AI assistant answer students' questions from their own ELE (Moodle) and Panopto data:** deadlines,
 grades and weightings, assignment briefs, feedback, lecture slides and lecture transcripts.
@@ -72,7 +73,7 @@ python -m venv .venv
 .venv/Scripts/activate          # Windows; on macOS/Linux: source .venv/bin/activate
 pip install -e . pytest pytest-asyncio
 cp .env.example .env            # then fill in ELE_TOKEN (and PANOPTO_TOKEN if you have one)
-pytest                          # 17 tests against a fake ELE; no network needed
+pytest                          # 18 tests against a fake ELE; no network needed
 ```
 
 Add it to an MCP client such as Claude Desktop or Claude Code (stdio):
@@ -105,7 +106,7 @@ account.
 src/exeter_ele_mcp/
   server.py      MCP tool definitions; stdio or Streamable HTTP
   service.py     what each tool does (Moodle/Panopto calls -> compact answers)
-  moodle.py      Moodle Web Services client + REQUIRED_FUNCTIONS (the 14 read-only functions used)
+  moodle.py      Moodle Web Services client + REQUIRED_FUNCTIONS (the 13 read-only functions used)
   panopto.py     Panopto REST v1 client, SRT -> text, StartTime fix
   documents.py   PDF / PPTX / DOCX / XLSX / HTML / text -> paged text
   auth.py        per-user token resolution (env for local use; SSO hook for the university)

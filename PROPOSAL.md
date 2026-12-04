@@ -46,7 +46,7 @@ The same server works unchanged with Copilot Studio or any other MCP client the 
           ELE MCP server (stateless container)
                  │  1. verify the Entra token -> student's username
                  │  2. get that student's own Moodle / Panopto token
-                 ├──> ELE  /webservice/rest/server.php   (14 read-only functions)
+                 ├──> ELE  /webservice/rest/server.php   (13 read-only functions)
                  ├──> ELE  /webservice/pluginfile.php    (files: PDF, PPTX, DOCX, XLSX ...)
                  └──> Panopto /Panopto/api/v1            (recordings, captions)
 ```
@@ -131,7 +131,7 @@ Moodle identity provider are worth confirming with Panopto support. Until then t
    gradereport_user_get_grade_items           gradereport_overview_get_course_grades
    mod_quiz_get_quizzes_by_courses            mod_quiz_get_user_attempts
    mod_forum_get_forums_by_courses            mod_forum_get_forum_discussions
-   mod_page_get_pages_by_courses              core_search_get_results
+   core_search_get_results
    ```
 
    Tick "Can download files" so `read_file` can fetch PDFs and slides.
@@ -144,7 +144,7 @@ Moodle identity provider are worth confirming with Panopto support. Until then t
 
 ## Security and privacy
 
-- **Least privilege:** per-student tokens on a dedicated service limited to the 14 read-only functions
+- **Least privilege:** per-student tokens on a dedicated service limited to the 13 read-only functions
   above.
 - **No stored student data:** the server keeps nothing between requests and does not log tool results or
   file contents.
@@ -173,7 +173,7 @@ Moodle identity provider are worth confirming with Panopto support. Until then t
 - 11 tools, read-only, in `src/exeter_ele_mcp/server.py`.
 - Readers for PDF (by page), PowerPoint (by slide, with speaker notes and tables), Word, Excel, HTML and
   text.
-- 17 tests against a fake ELE and Panopto that speak the real HTTP protocols, using generated PDF, PPTX
+- 18 tests against a fake ELE and Panopto that speak the real HTTP protocols, using generated PDF, PPTX
   and DOCX files.
 - Panopto details already handled for Exeter's tenant: session `StartTime` is UK wall-clock time labelled
   as UTC, and captions come from `CaptionDownloadUrl` with a `GenerateSRT` fallback.
