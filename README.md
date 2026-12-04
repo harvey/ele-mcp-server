@@ -1,5 +1,6 @@
 # ELE MCP Server
-n[![CI](https://github.com/harvey/ele-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/harvey/ele-mcp-server/actions/workflows/ci.yml)
+
+[![CI](https://github.com/harvey/ele-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/harvey/ele-mcp-server/actions/workflows/ci.yml)
 
 **Let an AI assistant answer students' questions from their own ELE (Moodle) and Panopto data:** deadlines,
 grades and weightings, assignment briefs, feedback, lecture slides and lecture transcripts.
