@@ -27,7 +27,7 @@ constraints:
 | A remote server over Streamable HTTP (local stdio servers are not supported) | `exeter-ele-mcp --http` serves Streamable HTTP at `/mcp` |
 | OAuth when Quick acts for each user ("three-legged OAuth", authorization code flow) | Designed for per-user sign-in with Microsoft Entra ID (see Authentication) |
 | Every tool call finishes within 60 seconds | 20-second upstream timeouts; long files and transcripts come back in pages |
-| A fixed tool list (Quick reads it once when the integration is set up) | Fixed set of 11 tools |
+| A fixed tool list (Quick reads it once when the integration is set up) | Fixed set of 14 tools |
 
 Setting it up in Quick: an author creates an MCP Actions integration, enters the server URL and the OAuth
 client details from the Entra app registration, and adds the integration to the Exeter AI Assistant space.
@@ -46,9 +46,11 @@ The same server works unchanged with Copilot Studio or any other MCP client the 
           ELE MCP server (stateless container)
                  │  1. verify the Entra token -> student's username
                  │  2. get that student's own Moodle / Panopto token
-                 ├──> ELE  /webservice/rest/server.php   (13 read-only functions)
+                 ├──> ELE  /webservice/rest/server.php   (14 read-only functions)
                  ├──> ELE  /webservice/pluginfile.php    (files: PDF, PPTX, DOCX, XLSX ...)
-                 └──> Panopto /Panopto/api/v1            (recordings, captions)
+                 ├──> Panopto /Panopto/api/v1            (recordings, captions)
+                 ├──> the student's timetable feed       (classes, exams)
+                 └──> public module descriptor pages     (assessment weights)
 ```
 
 **Every request runs as the student.** No admin or service account reads student data. Moodle's and
@@ -127,7 +129,8 @@ Moodle identity provider are worth confirming with Panopto support. Until then t
    ```
    core_webservice_get_site_info              core_enrol_get_users_courses
    core_course_get_contents                   core_calendar_get_action_events_by_timesort
-   mod_assign_get_assignments                 mod_assign_get_submission_status
+   core_calendar_get_calendar_events          mod_assign_get_assignments
+   mod_assign_get_submission_status
    gradereport_user_get_grade_items           gradereport_overview_get_course_grades
    mod_quiz_get_quizzes_by_courses            mod_quiz_get_user_attempts
    mod_forum_get_forums_by_courses            mod_forum_get_forum_discussions
@@ -137,14 +140,15 @@ Moodle identity provider are worth confirming with Panopto support. Until then t
    Tick "Can download files" so `read_file` can fetch PDFs and slides.
 3. **Weightings:** `get_grades` returns weights and contributions only where the gradebook user report
    shows them (*Grades → Report settings → User report*: "Show weightings", "Show contribution to course
-   total"). Where modules keep weightings only in handbooks, the assistant falls back to the assignment
-   brief.
+   total"). On ELE today these columns are often hidden, so `get_module_assessment` reads each module's
+   public descriptor (its "% of Credit" table) instead, falling back to the latest published year and
+   saying which year it used.
 4. **Optional:** with Moodle Global Search enabled (Solr or Elasticsearch), `search_materials` searches
    inside files too. Without it, it matches titles and descriptions.
 
 ## Security and privacy
 
-- **Least privilege:** per-student tokens on a dedicated service limited to the 13 read-only functions
+- **Least privilege:** per-student tokens on a dedicated service limited to the 14 read-only functions
   above.
 - **No stored student data:** the server keeps nothing between requests and does not log tool results or
   file contents.
@@ -168,12 +172,26 @@ Moodle identity provider are worth confirming with Panopto support. Until then t
 | Panopto per-user auth (phase 2) | depends on Panopto's options |
 | Optional: LibreOffice conversion for old `.ppt`/`.doc`, OCR for scanned PDFs | 1 day each |
 
+### Next integrations worth connecting
+
+- **Timetable and exams.** ELE doesn't hold the exam timetable, so "when are my exams?" needs MyTimetable.
+  The server already reads a personal iCal feed (`get_exams`, `get_timetable`); a deployment would resolve
+  each student's feed server-side (MyTimetable's API, or the feed link stored with the student's tokens)
+  rather than asking students for it.
+- **Past exam papers.** The library's past paper archive (library.exeter.ac.uk/exampapers) is the most
+  useful revision source but sits behind its own sign-in with no API. A read-only endpoint (search by
+  module code, fetch a paper) would let the assistant answer "what does this exam usually look like?".
+- **Web services on ELE.** ELE's public mobile configuration reports `enablemobilewebservice: 0`, so
+  students can't get a token for themselves today; the dedicated read-only service above is the way in.
+
 ## What exists today
 
-- 11 tools, read-only, in `src/exeter_ele_mcp/server.py`.
+- 14 tools, read-only, in `src/exeter_ele_mcp/server.py`.
 - Readers for PDF (by page), PowerPoint (by slide, with speaker notes and tables), Word, Excel, HTML and
   text.
-- 18 tests against a fake ELE and Panopto that speak the real HTTP protocols, using generated PDF, PPTX
-  and DOCX files.
+- 22 tests against a fake ELE and Panopto that speak the real HTTP protocols, using generated PDF, PPTX
+  and DOCX files, plus a fake timetable feed and module descriptor page.
+- The module descriptor and timetable readers have also been checked against the real public descriptor
+  pages and a real MyTimetable feed.
 - Panopto details already handled for Exeter's tenant: session `StartTime` is UK wall-clock time labelled
   as UTC, and captions come from `CaptionDownloadUrl` with a `GenerateSRT` fallback.

@@ -24,6 +24,7 @@ from .config import Settings
 class UserTokens:
     moodle_token: str
     panopto_token: str | None = None
+    timetable_ics_url: str | None = None  # the student's own timetable feed (a secret link)
 
 
 class TokenResolver(Protocol):
@@ -38,7 +39,8 @@ class EnvTokenResolver:
     async def resolve(self) -> UserTokens:
         if not self._settings.ele_token:
             raise PermissionError("No ELE token configured. Set ELE_TOKEN (see README).")
-        return UserTokens(self._settings.ele_token, self._settings.panopto_token)
+        s = self._settings
+        return UserTokens(s.ele_token, s.panopto_token, s.timetable_ics_url)
 
 
 class SsoTokenResolver:

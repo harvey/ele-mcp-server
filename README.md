@@ -3,7 +3,8 @@
 [![CI](https://github.com/harvey/ele-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/harvey/ele-mcp-server/actions/workflows/ci.yml)
 
 **Let an AI assistant answer students' questions from their own ELE (Moodle) and Panopto data:** deadlines,
-grades and weightings, assignment briefs, feedback, lecture slides and lecture transcripts.
+grades and weightings, assignment briefs, feedback, lecture slides and lecture transcripts, plus exams and
+classes from their personal timetable.
 
 > A student-built proposal for the University of Exeter. Not an official University project.
 > For the university's developers, [PROPOSAL.md](PROPOSAL.md) covers how this plugs into the existing
@@ -52,14 +53,17 @@ speaker notes:
 | Tool | What it answers |
 |---|---|
 | `list_courses` | Enrolled modules, codes, progress |
-| `get_deadlines` | Everything still to do, soonest first (assignments, quizzes, ...) |
+| `get_deadlines` | Everything still to do, soonest first (assignments, quizzes, ...), plus upcoming work already handed in and the most recent deadlines |
 | `get_assignment` | One assignment: brief + brief files' text, dates, extension, submission, grade, weighting, feedback (comments and annotated feedback PDFs) |
 | `get_grades` | Gradebook per module: mark, %, weighting, contribution to total, feedback; or all module totals |
+| `get_module_assessment` | How a module is assessed: each assessment's % of the module, from the University's public module descriptor (for when the gradebook shows no weightings) |
 | `get_quiz_results` | Quizzes, close dates, attempts and marks |
 | `get_announcements` | Recent module announcements |
 | `get_course_contents` | Course page: sections, activities and files |
 | `search_materials` | ELE Global Search when enabled (searches file contents), otherwise titles and descriptions |
-| `read_file` | Any ELE file as text: **PDF** (by page), **PowerPoint** (by slide, with speaker notes and tables), **Word**, **Excel**, HTML, text and code. Long files are read in parts |
+| `read_file` | Any ELE file as text: **PDF** (by page), **PowerPoint** (by slide, with speaker notes and tables), **Word**, **Excel**, HTML, text and code; **images** (rubrics, diagrams) as pictures. Long files are read in parts |
+| `get_exams` | Upcoming exams with time and room, from the student's timetable feed |
+| `get_timetable` | Classes and exams for a date range |
 | `list_lectures` | Panopto recordings for a module |
 | `get_lecture_transcript` | A recording's captions with timestamps |
 
@@ -74,7 +78,7 @@ python -m venv .venv
 .venv/Scripts/activate          # Windows; on macOS/Linux: source .venv/bin/activate
 pip install -e . pytest pytest-asyncio
 cp .env.example .env            # then fill in ELE_TOKEN (and PANOPTO_TOKEN if you have one)
-pytest                          # 18 tests against a fake ELE; no network needed
+pytest                          # 22 tests against a fake ELE; no network needed
 ```
 
 Add it to an MCP client such as Claude Desktop or Claude Code (stdio):
@@ -107,8 +111,10 @@ account.
 src/exeter_ele_mcp/
   server.py      MCP tool definitions; stdio or Streamable HTTP
   service.py     what each tool does (Moodle/Panopto calls -> compact answers)
-  moodle.py      Moodle Web Services client + REQUIRED_FUNCTIONS (the 13 read-only functions used)
+  moodle.py      Moodle Web Services client + REQUIRED_FUNCTIONS (the 14 read-only functions used)
   panopto.py     Panopto REST v1 client, SRT -> text, StartTime fix
+  descriptor.py  assessment weights from the public module descriptor pages
+  timetable.py   personal timetable feed (iCalendar) -> classes and exams
   documents.py   PDF / PPTX / DOCX / XLSX / HTML / text -> paged text
   auth.py        per-user token resolution (env for local use; SSO hook for the university)
   config.py      environment settings
@@ -119,4 +125,6 @@ tests/           fake ELE + Panopto over httpx.MockTransport, with generated PDF
 
 A working framework, tested against a faithful fake of the Moodle and Panopto APIs. It has not yet been
 run against the live ELE web-service endpoint, because that needs a token for a web service the
-university enables. The remaining work is in PROPOSAL.md under "What is left to build".
+university enables. The two parts that don't need ELE have been run against the real services: the module
+descriptor reader against Exeter's public module pages, and the timetable reader against a real
+MyTimetable feed. The remaining work is in PROPOSAL.md under "What is left to build".

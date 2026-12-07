@@ -21,6 +21,7 @@ REQUIRED_FUNCTIONS: tuple[str, ...] = (
     "core_enrol_get_users_courses",
     "core_course_get_contents",
     "core_calendar_get_action_events_by_timesort",
+    "core_calendar_get_calendar_events",
     "mod_assign_get_assignments",
     "mod_assign_get_submission_status",
     "gradereport_user_get_grade_items",
@@ -150,6 +151,15 @@ class MoodleClient:
         if time_to:
             params["timesortto"] = time_to
         body = await self.call("core_calendar_get_action_events_by_timesort", **params)
+        return body.get("events", [])
+
+    async def calendar_events(self, time_from: int, time_to: int) -> list[dict]:
+        """Every dated event in the student's courses in a window, including work already handed in (the
+        action-events list drops anything that's done)."""
+        body = await self.call(
+            "core_calendar_get_calendar_events",
+            options={"userevents": 0, "siteevents": 0, "timestart": time_from, "timeend": time_to},
+        )
         return body.get("events", [])
 
     async def assignments(self, course_ids: list[int] | None = None) -> list[dict]:

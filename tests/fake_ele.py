@@ -59,6 +59,47 @@ def make_docx() -> bytes:
     return buf.getvalue()
 
 
+# The smallest valid PNG (1x1 pixel).
+PNG_1PX = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+    "1f15c4890000000d49444154789c6360000002000005000136ce2d4b0000000049454e44ae426082"
+)
+
+DESCRIPTOR = "https://www.example.ac.uk/modules/info/"
+TIMETABLE = "https://timetable.example.ac.uk/ical?u=secret"
+
+DESCRIPTOR_HTML = """<html><body><h1>ECM1414 | Data Structures and Algorithms</h1>
+<table><tr><td>Coursework</td><td>40</td><td>Written Exams</td><td>60</td>
+<td>Practical Exams</td><td>0</td></tr></table>
+<table>
+<tr><th>Form of Assessment</th><th>% of Credit</th>
+<th>Size of Assessment (e.g. duration/length)</th><th>ILOs Assessed</th></tr>
+<tr><td>Written exam</td><td>60</td><td>2-hour January exam</td><td>All</td></tr>
+<tr><td>Coursework 1: Priority queues</td><td>40</td><td>2000 words</td><td>All</td></tr>
+</table></body></html>"""
+
+
+def _ics_time(ts: int) -> str:
+    return time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(ts))
+
+
+def timetable_ics() -> str:
+    def event(uid: str, start: int, minutes: int, summary: str, kind: str, code: str, where: str) -> str:
+        return (
+            f"BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:{_ics_time(NOW)}\r\nDTSTART:{_ics_time(start)}\r\n"
+            f"DTEND:{_ics_time(start + minutes * 60)}\r\nSUMMARY:{summary}\r\nLOCATION:{where}\r\n"
+            f"DESCRIPTION:Enrolled for this activity: Yes\\n\\nType: {kind}\\n\\nName or code: {code}\r\n"
+            "END:VEVENT\r\n"
+        )
+
+    return (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//fake//EN\r\n"
+        + event("l1", NOW + DAY, 50, "ECM1414 Lecture: Heaps", "Lecture", "ECM1414", "Harrison 101")
+        + event("x1", NOW + 20 * DAY, 120, "Data Structures and Algorithms", "Exam", "ECM1414", "Sports Hall")
+        + "END:VCALENDAR\r\n"
+    )
+
+
 FILES = {
     "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf": (
         make_pdf(["Coursework 1 brief", "Submit a 2000 word report. Worth 40% of the module."]),
@@ -80,6 +121,7 @@ FILES = {
         b'{"error":"Access denied","errorcode":"accessexception"}',
         "application/json",
     ),
+    "/webservice/pluginfile.php/7/mod_resource/content/1/rubric.png": (PNG_1PX, "image/png"),
     "/webservice/pluginfile.php/4/assignfeedback_editpdf/download/0/feedback.pdf": (
         make_pdf(["Good structure. Expand the evaluation."]),
         "application/pdf",
@@ -177,6 +219,7 @@ def ws(function: str, params: dict) -> object:
                         "name": "Lab 4 is due",
                         "activityname": "Lab 4",
                         "modulename": "assign",
+                        "instance": 504,
                         "course": {"id": 10, "shortname": "ECM1414_A_2_202526"},
                         "timesort": NOW - 5 * DAY,
                         "overdue": True,
@@ -187,6 +230,7 @@ def ws(function: str, params: dict) -> object:
                         "name": "Coursework 1 is due",
                         "activityname": "Coursework 1: Priority queues",
                         "modulename": "assign",
+                        "instance": 501,
                         "course": {"id": 10, "shortname": "ECM1414_A_2_202526"},
                         "timesort": NOW + 8 * DAY,
                         "url": BASE + "/mod/assign/view.php?id=9001",
@@ -196,6 +240,7 @@ def ws(function: str, params: dict) -> object:
                         "name": "Quiz 2 closes",
                         "activityname": "Quiz 2",
                         "modulename": "quiz",
+                        "instance": 601,
                         "course": {"id": 11, "shortname": "ECM1400_A_1_202425"},
                         "timesort": NOW + 2 * DAY,
                         "url": BASE + "/mod/quiz/view.php?id=9500",
@@ -205,6 +250,46 @@ def ws(function: str, params: dict) -> object:
                 if e["timesort"] >= since
             ]
         }
+    if function == "core_calendar_get_calendar_events":
+        start, end = int(params["options[timestart]"][0]), int(params["options[timeend]"][0])
+        events = [
+            # the same assignment as an action event: listed once
+            {
+                "name": "Coursework 1 is due",
+                "modulename": "assign",
+                "instance": 501,
+                "eventtype": "due",
+                "timestart": NOW + 8 * DAY,
+                "courseid": 10,
+            },
+            # already handed in, so not in the action list
+            {
+                "name": "Essay plan is due",
+                "modulename": "assign",
+                "instance": 502,
+                "eventtype": "due",
+                "timestart": NOW + 3 * DAY,
+                "courseid": 10,
+            },
+            {
+                "name": "Lab 2 is due",
+                "modulename": "assign",
+                "instance": 503,
+                "eventtype": "due",
+                "timestart": NOW - 10 * DAY,
+                "courseid": 10,
+            },
+            # not a deadline
+            {
+                "name": "Revision session",
+                "modulename": None,
+                "instance": None,
+                "eventtype": "course",
+                "timestart": NOW + DAY,
+                "courseid": 10,
+            },
+        ]
+        return {"events": [e for e in events if start <= e["timestart"] <= end], "warnings": []}
     if function == "mod_assign_get_assignments":
         return {"courses": [{"id": 10, "shortname": "ECM1414_A_2_202526", "fullname": "DSA", "assignments": [ASSIGN]}]}
     if function == "mod_assign_get_submission_status":
@@ -301,6 +386,18 @@ def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(403)
         data, ctype = FILES[url.path]
         return httpx.Response(200, content=data, headers={"content-type": ctype})
+    if url.host == "www.example.ac.uk" and url.path == "/modules/info/":
+        from datetime import date
+
+        from exeter_ele_mcp.descriptor import academic_years
+
+        # This year's page isn't published yet (as happens before the year starts); last year's is.
+        published = academic_years(date.today())[1]
+        if url.params.get("moduleCode") == "ECM1414" and url.params.get("ay") == published:
+            return httpx.Response(200, text=DESCRIPTOR_HTML)
+        return httpx.Response(200, text="<html><body><h1>Module Information</h1>Error: unknown module.</body></html>")
+    if url.host == "timetable.example.ac.uk" and url.params.get("u") == "secret":
+        return httpx.Response(200, text=timetable_ics(), headers={"content-type": "text/calendar"})
     if url.host == "panopto.example.ac.uk":
         if url.path == "/Panopto/api/v1/folders/search":
             return httpx.Response(200, json={"Results": [{"Id": "f1", "Name": "ECM1414 DSA"}]})
