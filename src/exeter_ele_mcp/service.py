@@ -14,7 +14,9 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo
 
-from . import documents
+import httpx
+
+from . import descriptor, documents, timetable
 from .config import Settings
 from .moodle import MoodleClient, MoodleError
 from .panopto import PanoptoClient, PanoptoError, session_summary, srt_to_text
@@ -28,6 +30,10 @@ def _cmid_from_url(url: str | None) -> int | None:
 
 
 OVERDUE_LOOKBACK_DAYS = 28
+RECENT_DAYS = 60  # how far back "recently due" (already handed in) work is listed
+DEADLINE_EVENT_TYPES = {"due", "close", "expectcompletionon"}
+IMAGE_FORMATS = {"image/png": "png", "image/jpeg": "jpeg", "image/gif": "gif", "image/webp": "webp"}
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 
 class ToolError(Exception):
@@ -35,11 +41,24 @@ class ToolError(Exception):
 
 
 class Service:
-    def __init__(self, settings: Settings, moodle: MoodleClient, panopto: PanoptoClient | None = None):
+    def __init__(
+        self,
+        settings: Settings,
+        moodle: MoodleClient,
+        panopto: PanoptoClient | None = None,
+        *,
+        http: httpx.AsyncClient | None = None,
+        timetable_ics_url: str | None = None,
+    ):
         self.s = settings
         self.moodle = moodle
         self.panopto = panopto
+        self.http = http  # for the public module descriptor and the timetable feed
+        self.timetable_ics_url = timetable_ics_url
         self.tz = ZoneInfo(settings.timezone)
+
+    def today(self):
+        return datetime.now(self.tz).date()
 
     # --- helpers ---------------------------------------------------------------------------------
 
@@ -144,17 +163,28 @@ class Service:
 
     async def get_deadlines(self, days_ahead: int = 30, course: str | int | None = None) -> dict:
         now = int(time.time())
-        # Look back too: Moodle keeps overdue work in the action list until it is done.
-        events = await self.moodle.action_events(
-            now - OVERDUE_LOOKBACK_DAYS * 86400, now + days_ahead * 86400, limit=50
+        # Two sources: the action list (work still to do, overdue work included until it's done) and the
+        # calendar (every dated activity, so work already handed in still shows, plus what was due recently).
+        todo, calendar = await asyncio.gather(
+            self.moodle.action_events(now - OVERDUE_LOOKBACK_DAYS * 86400, now + days_ahead * 86400, limit=50),
+            self.moodle.calendar_events(now - RECENT_DAYS * 86400, now + days_ahead * 86400),
+            return_exceptions=True,
         )
+        if isinstance(todo, Exception):
+            raise todo
+        if isinstance(calendar, Exception):  # a service without the calendar function: to-do list only
+            calendar = []
         course_id = (await self.resolve_course(course))["id"] if course else None
-        out = []
-        for e in events:
-            if course_id and (e.get("course") or {}).get("id") != course_id:
+        shortnames = {c["id"]: c.get("shortname") for c in await self.moodle.courses()} if calendar else {}
+
+        upcoming, recent, seen = [], [], set()
+        for e in todo:
+            cid = (e.get("course") or {}).get("id")
+            if course_id and cid != course_id:
                 continue
+            seen.add((e.get("modulename"), e.get("instance")))
             action = e.get("action") or {}
-            out.append(
+            upcoming.append(
                 {
                     "name": e.get("activityname") or e.get("name"),
                     "type": e.get("modulename"),
@@ -166,11 +196,28 @@ class Service:
                     "url": e.get("url"),
                 }
             )
-        out.sort(key=lambda x: (x["due"] or {}).get("iso", ""))
+        for e in calendar:
+            if e.get("eventtype") not in DEADLINE_EVENT_TYPES or not e.get("modulename"):
+                continue
+            if (e.get("modulename"), e.get("instance")) in seen or (course_id and e.get("courseid") != course_id):
+                continue
+            entry = {
+                "name": e.get("name"),
+                "type": e.get("modulename"),
+                "course": shortnames.get(e.get("courseid")),
+                "due": self.when(e.get("timestart")),
+                "to_do": None,
+                "status": "nothing left to do (handed in, or no submission needed)",
+            }
+            (upcoming if (e.get("timestart") or 0) >= now else recent).append(entry)
+        upcoming.sort(key=lambda x: (x["due"] or {}).get("iso", ""))
+        recent.sort(key=lambda x: (x["due"] or {}).get("iso", ""))
         return {
-            "deadlines": out,
+            "deadlines": upcoming,
+            "recently_due": recent[-5:],
             "window_days": days_ahead,
-            "note": "Only items still needing action are listed; finished work drops off.",
+            "note": "deadlines: work still to do (to_do set, overdue included) and upcoming work that needs nothing "
+            "more. recently_due: the last few deadlines before today.",
         }
 
     async def _find_assignment(self, assignment: str | int, course: str | int | None) -> dict:
@@ -317,6 +364,45 @@ class Service:
             "handbook or assessment brief is the authority.",
         }
 
+    async def get_module_assessment(self, course: str | int) -> dict:
+        """How a module is assessed (each part's % of the module) from the public module descriptor."""
+        if not self.s.module_descriptor_url or self.http is None:
+            raise ToolError("Module descriptors are not connected on this server.")
+        code = descriptor.module_code(str(course))
+        if not code:
+            code = descriptor.module_code((await self.resolve_course(course)).get("shortname"))
+        if not code:
+            raise ToolError(f"Could not tell the module code for '{course}'. Pass it, e.g. ECM2414.")
+        try:
+            return await descriptor.module_assessment(self.http, self.s.module_descriptor_url, code, self.today())
+        except descriptor.DescriptorError as exc:
+            raise ToolError(str(exc)) from exc
+
+    # --- timetable (personal iCal feed) ----------------------------------------------------------
+
+    async def _timetable(self, start: str | None, days: int) -> list[dict]:
+        if not self.timetable_ics_url or self.http is None:
+            raise ToolError("The student's timetable is not connected on this server.")
+        try:
+            first, last = timetable.window(start, days, self.today())
+            return await timetable.events(self.http, self.timetable_ics_url, first, last, self.tz)
+        except timetable.TimetableError as exc:
+            raise ToolError(str(exc)) from exc
+
+    async def get_timetable(self, start_date: str | None = None, days: int = 7, event_type: str | None = None) -> dict:
+        events = await self._timetable(start_date, days)
+        if event_type:
+            events = [e for e in events if (e["type"] or "").lower() == event_type.lower()]
+        return {"days": days, "timezone": self.s.timezone, "events": events}
+
+    async def get_exams(self) -> dict:
+        exams = [e for e in await self._timetable(None, 270) if (e["type"] or "").lower() == "exam"]
+        return {
+            "exams": exams,
+            "note": "From the student's timetable feed. Rooms and times can change: "
+            "check the timetable before the day.",
+        }
+
     # --- quizzes, announcements, pages, search ---------------------------------------------------
 
     async def get_quiz_results(self, course: str | int) -> dict:
@@ -428,6 +514,11 @@ class Service:
         except MoodleError as exc:
             raise ToolError(str(exc)) from exc
         filename = url.split("?")[0].rsplit("/", 1)[-1]
+        image = IMAGE_FORMATS.get((ctype or "").split(";")[0].strip().lower())
+        if image:  # rubrics, diagrams and screenshots: the assistant looks at the picture itself
+            if len(data) > MAX_IMAGE_BYTES:
+                raise ToolError(f"{filename} is an image over {MAX_IMAGE_BYTES // 1_048_576} MB.")
+            return {"file": filename, "url": url, "kind": "image", "image": data, "image_format": image}
         try:
             doc = await asyncio.to_thread(documents.extract, data, filename=filename, mimetype=ctype)
         except documents.UnsupportedDocument as exc:

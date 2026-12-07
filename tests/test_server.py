@@ -2,7 +2,7 @@ import dataclasses
 import json
 
 import pytest
-from fake_ele import BASE, PANOPTO, TOKEN, transport
+from fake_ele import BASE, DESCRIPTOR, PANOPTO, TIMETABLE, TOKEN, transport
 
 from exeter_ele_mcp.config import Settings
 from exeter_ele_mcp.moodle import flatten_params
@@ -17,6 +17,8 @@ SETTINGS = Settings(
     timezone="Europe/London",
     max_file_bytes=10 * 1024 * 1024,
     max_chars=20000,
+    timetable_ics_url=TIMETABLE,
+    module_descriptor_url=DESCRIPTOR,
 )
 
 
@@ -61,10 +63,13 @@ async def test_all_tools_listed_and_read_only(server):
         "get_deadlines",
         "get_assignment",
         "get_grades",
+        "get_module_assessment",
         "get_quiz_results",
         "get_announcements",
         "search_materials",
         "read_file",
+        "get_exams",
+        "get_timetable",
         "list_lectures",
         "get_lecture_transcript",
     }
@@ -79,11 +84,19 @@ async def test_list_courses_hides_past(server):
 
 async def test_deadlines_soonest_first_and_course_filter(server):
     out = await call(server, "get_deadlines")
-    assert [d["name"] for d in out["deadlines"]] == ["Lab 4", "Quiz 2", "Coursework 1: Priority queues"]
+    assert [d["name"] for d in out["deadlines"]] == [
+        "Lab 4",
+        "Quiz 2",
+        "Essay plan is due",
+        "Coursework 1: Priority queues",
+    ]
     assert out["deadlines"][0]["overdue"] is True  # five days late: still listed
-    assert out["deadlines"][2]["cmid"] == 9001
+    assert out["deadlines"][3]["cmid"] == 9001  # listed once, though both the to-do list and calendar have it
+    handed_in = out["deadlines"][2]
+    assert handed_in["to_do"] is None and handed_in["course"] == "ECM1414_A_2_202526"
+    assert [d["name"] for d in out["recently_due"]] == ["Lab 2 is due"]
     out = await call(server, "get_deadlines", course="ECM1415")
-    assert out["deadlines"] == []
+    assert out["deadlines"] == [] and out["recently_due"] == []
 
 
 async def test_assignment_brief_grade_weight_and_feedback(server):
@@ -190,3 +203,44 @@ async def test_tokens_never_logged(server, caplog):
     caplog.set_level(logging.DEBUG)
     await call(server, "read_file", url=BASE + "/webservice/pluginfile.php/3/mod_resource/content/1/spec.docx")
     assert TOKEN not in caplog.text
+
+
+async def test_module_assessment_falls_back_to_last_published_year(server):
+    out = await call(server, "get_module_assessment", course="ECM1414")
+    assert out["module"] == "ECM1414" and out["current_year"] is False
+    assert out["split"] == {"Coursework": 40, "Written Exams": 60, "Practical Exams": 0}
+    assert out["assessments"][1] == {
+        "assessment": "Coursework 1: Priority queues",
+        "percent_of_module": 40,
+        "size": "2000 words",
+    }
+    # a course name works too: its module code comes from the shortname
+    out = await call(server, "get_module_assessment", course="Data Structures")
+    assert out["module"] == "ECM1414"
+    with pytest.raises(Exception, match="No published module descriptor"):
+        await call(server, "get_module_assessment", course="ECM1415")
+
+
+async def test_exams_and_timetable(server):
+    out = await call(server, "get_exams")
+    assert [(e["title"], e["module"], e["location"]) for e in out["exams"]] == [
+        ("Data Structures and Algorithms", "ECM1414", "Sports Hall")
+    ]
+    out = await call(server, "get_timetable", days=3)
+    assert [e["type"] for e in out["events"]] == ["Lecture"]
+    assert out["events"][0]["start"]["iso"].endswith(("+00:00", "+01:00"))  # UK time
+
+
+async def test_timetable_not_connected():
+    server = build_server(dataclasses.replace(SETTINGS, timetable_ics_url=None), transport=transport)
+    with pytest.raises(Exception, match="timetable is not connected"):
+        await call(server, "get_exams")
+
+
+async def test_read_image_comes_back_as_a_picture(server):
+    result = await server.call_tool("read_file", {"url": BASE + "/pluginfile.php/7/mod_resource/content/1/rubric.png"})
+    assert not result.is_error
+    kinds = [c.type for c in result.content]
+    assert kinds == ["text", "image"]
+    assert json.loads(result.content[0].text)["file"] == "rubric.png"
+    assert result.content[1].mime_type == "image/png"

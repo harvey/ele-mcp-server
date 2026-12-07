@@ -6,6 +6,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import descriptor
+
 
 def _load_dotenv(path: Path) -> None:
     """Minimal .env loader: KEY=VALUE lines, no override of variables already set."""
@@ -28,6 +30,10 @@ class Settings:
     timezone: str
     max_file_bytes: int
     max_chars: int
+    # Per-student timetable feed (local testing; a deployment resolves it per user) and the public
+    # module-descriptor site used for assessment weights (empty disables get_module_assessment).
+    timetable_ics_url: str | None = None
+    module_descriptor_url: str | None = None
 
 
 def load_settings(env_file: Path | None = None) -> Settings:
@@ -41,4 +47,6 @@ def load_settings(env_file: Path | None = None) -> Settings:
         timezone=env("ELE_MCP_TIMEZONE", "Europe/London"),
         max_file_bytes=int(float(env("ELE_MCP_MAX_FILE_MB", "40")) * 1024 * 1024),
         max_chars=int(env("ELE_MCP_MAX_CHARS", "60000")),
+        timetable_ics_url=env("TIMETABLE_ICS_URL") or None,
+        module_descriptor_url=env("MODULE_DESCRIPTOR_URL", descriptor.DEFAULT_URL) or None,
     )
