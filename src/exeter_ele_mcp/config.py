@@ -6,7 +6,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import descriptor
+from . import descriptor, study_guide
 
 
 def _load_dotenv(path: Path) -> None:
@@ -30,10 +30,11 @@ class Settings:
     timezone: str
     max_file_bytes: int
     max_chars: int
-    # Per-student timetable feed (local testing; a deployment resolves it per user) and the public
-    # module-descriptor site used for assessment weights (empty disables get_module_assessment).
+    # Per-student timetable feed (local testing; a deployment resolves it per user), and the two public sites used
+    # for assessment weights: Study Guide (this year), then the older module descriptors. Empty turns one off.
     timetable_ics_url: str | None = None
     module_descriptor_url: str | None = None
+    study_guide_url: str | None = None
 
 
 def load_settings(env_file: Path | None = None) -> Settings:
@@ -49,4 +50,5 @@ def load_settings(env_file: Path | None = None) -> Settings:
         max_chars=int(env("ELE_MCP_MAX_CHARS", "60000")),
         timetable_ics_url=env("TIMETABLE_ICS_URL") or None,
         module_descriptor_url=env("MODULE_DESCRIPTOR_URL", descriptor.DEFAULT_URL) or None,
+        study_guide_url=env("STUDY_GUIDE_URL", study_guide.DEFAULT_URL) or None,
     )

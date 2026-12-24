@@ -1,8 +1,10 @@
-"""Assessment weights from the University's public module descriptors (no login needed).
+"""Assessment weights from the University's older public module descriptors (no login needed).
+
+The fallback for a module Study Guide doesn't have (see study_guide.py): from 2026/7 these pages are no longer updated.
 
 ELE's gradebook often doesn't show weightings, so "how much was it worth?" needs another source. Each module's
 public descriptor page lists its summative assessments and their "% of Credit". The current academic year's page
-can be empty until it is published, so earlier years are tried in turn, and the answer says which year it used.
+is usually empty, so earlier years are tried in turn, and the answer says which year it used.
 """
 
 from __future__ import annotations
@@ -94,7 +96,7 @@ async def module_assessment(http: httpx.AsyncClient, base_url: str, code: str, t
                 "current_year": ay == tried[0],
                 **found,
                 "url": str(resp.url),
-                "note": "From the University's public module descriptor. If current_year is false, this year's "
-                "descriptor isn't published yet: say which year the weights come from.",
+                "note": "From the University's older module descriptors. If current_year is false these are an earlier "
+                "year's weights and may have changed: say which year they come from.",
             }
     raise DescriptorError(f"No published module descriptor with assessment details for {code} ({', '.join(tried)}).")

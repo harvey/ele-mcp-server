@@ -2,7 +2,7 @@ import dataclasses
 import json
 
 import pytest
-from fake_ele import BASE, DESCRIPTOR, PANOPTO, TIMETABLE, TOKEN, transport
+from fake_ele import BASE, DESCRIPTOR, PANOPTO, STUDY_GUIDE, TIMETABLE, TOKEN, transport
 
 from exeter_ele_mcp.config import Settings
 from exeter_ele_mcp.moodle import flatten_params
@@ -19,6 +19,7 @@ SETTINGS = Settings(
     max_chars=20000,
     timetable_ics_url=TIMETABLE,
     module_descriptor_url=DESCRIPTOR,
+    study_guide_url=STUDY_GUIDE,
 )
 
 
@@ -178,6 +179,7 @@ async def test_lectures_and_transcript(server):
     assert out["lectures"][0]["title"] == "Lecture 3: Heaps"
     assert out["lectures"][0]["start_utc"] == "2026-10-14T08:30:00Z"
     out = await call(server, "get_lecture_transcript", lecture_id="s1")
+    assert out["start_utc"] == "2026-10-14T08:30:00Z"
     assert "[00:01] Today: binary heaps." in out["text"]
     assert "[01:05] Sift down is O(log n)." in out["text"]
 
@@ -203,6 +205,20 @@ async def test_tokens_never_logged(server, caplog):
     caplog.set_level(logging.DEBUG)
     await call(server, "read_file", url=BASE + "/webservice/pluginfile.php/3/mod_resource/content/1/spec.docx")
     assert TOKEN not in caplog.text
+
+
+async def test_module_assessment_from_study_guide(server):
+    out = await call(server, "get_module_assessment", course="ECM2433")
+    assert out["current_year"] is True and out["title"] == "ECM2433 | The C Family"
+    assert out["split"] == {"Coursework": 42.5, "Exam": 57.5}  # practice work doesn't count
+    assert out["assessments"] == [
+        {"assessment": "Coursework: Portfolio", "percent_of_module": 30, "size": "30 hours"},
+        {"assessment": "Coursework", "percent_of_module": 12.5, "size": None},
+        {"assessment": "Exam", "percent_of_module": 57.5, "size": "1 hour 30 minutes"},
+    ]
+    # an answer it can't read is "not there": the older module pages are tried next
+    with pytest.raises(Exception, match="No published module descriptor"):
+        await call(server, "get_module_assessment", course="ECM2414")
 
 
 async def test_module_assessment_falls_back_to_last_published_year(server):
@@ -244,3 +260,40 @@ async def test_read_image_comes_back_as_a_picture(server):
     assert kinds == ["text", "image"]
     assert json.loads(result.content[0].text)["file"] == "rubric.png"
     assert result.content[1].mime_type == "image/png"
+
+
+async def test_stores_nothing(server, caplog, monkeypatch):
+    """The policy in PROPOSAL.md: no tool writes anything to disk, and nothing about the student is logged."""
+    import builtins
+    import logging
+    import os
+    import sqlite3
+
+    real_open, real_os_open = builtins.open, os.open
+
+    def read_only(file, mode="r", *args, **kwargs):
+        assert not set(mode) & set("wax+"), f"wrote to {file}"
+        return real_open(file, mode, *args, **kwargs)
+
+    def os_read_only(path, flags, *args, **kwargs):
+        assert not flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT), f"wrote to {path}"
+        return real_os_open(path, flags, *args, **kwargs)
+
+    def no_database(*args, **kwargs):
+        raise AssertionError("opened a database")
+
+    monkeypatch.setattr(builtins, "open", read_only)
+    monkeypatch.setattr(os, "open", os_read_only)
+    monkeypatch.setattr(sqlite3, "connect", no_database)
+    caplog.set_level(logging.DEBUG)
+    brief = BASE + "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf"
+    results = [
+        await call(server, "get_grades", course="ECM1414"),
+        await call(server, "get_deadlines"),
+        await call(server, "read_file", url=brief),
+        await call(server, "get_lecture_transcript", lecture_id="s1"),
+        await call(server, "get_exams"),
+    ]
+    assert all(results)
+    for secret in (TOKEN, "p-token", "u=secret", "2000 word report", "binary heaps", "Sports Hall"):
+        assert secret not in caplog.text, f"logged: {secret}"

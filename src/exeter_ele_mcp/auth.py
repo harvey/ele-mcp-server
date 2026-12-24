@@ -53,9 +53,10 @@ class SsoTokenResolver:
          Moodle can issue it server-side (a small local plugin calling
          `\\core_external\\util::generate_token_for_current_user` in an SSO-authenticated request, or
          `core_external\\util::generate_token(EXTERNAL_TOKEN_PERMANENT, $service, $userid, ...)` from an
-         admin task with a short validity). Store it encrypted, keyed by user id.
+         admin task with a short validity). Moodle keeps the token: this server must not store it.
       3. Same for Panopto: a "User Based Server Application" API client with Panopto's OAuth, or
-         Panopto's identity-provider link to Moodle.
+         Panopto's identity-provider link to Moodle. Its refresh token goes back to the MCP client sealed inside
+         the client's own refresh token, so it isn't stored here either (PROPOSAL.md, "Staying signed in").
     """
 
     async def resolve(self) -> UserTokens:  # pragma: no cover - deployment specific
@@ -65,5 +66,5 @@ class SsoTokenResolver:
         if access is None:
             raise PermissionError("Not signed in.")
         raise NotImplementedError(
-            "SsoTokenResolver needs the university's token store; see PROPOSAL.md, 'Authentication'."
+            "SsoTokenResolver needs the university's token issuing; see PROPOSAL.md, 'Authentication'."
         )

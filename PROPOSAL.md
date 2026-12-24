@@ -50,7 +50,7 @@ The same server works unchanged with Copilot Studio or any other MCP client the 
                  ├──> ELE  /webservice/pluginfile.php    (files: PDF, PPTX, DOCX, XLSX ...)
                  ├──> Panopto /Panopto/api/v1            (recordings, captions)
                  ├──> the student's timetable feed       (classes, exams)
-                 └──> public module descriptor pages     (assessment weights)
+                 └──> public Study Guide                 (assessment weights)
 ```
 
 **Every request runs as the student.** No admin or service account reads student data. Moodle's and
@@ -119,6 +119,18 @@ under *System → API Clients*. For a per-student token without a second sign-in
 Moodle identity provider are worth confirming with Panopto support. Until then the lecture tools stay off
 (they report "not connected" rather than failing).
 
+**Staying signed in without a token store.** Panopto's refresh token has to live somewhere between questions, and it
+should not be here. The server can hand it to the assistant sealed inside the assistant's own refresh token:
+
+1. The student signs in once. The server encrypts the Panopto refresh token with a key only the server has, and
+   returns that as (part of) the refresh token it issues to the assistant.
+2. The assistant already keeps its refresh token for the student. It can't read what is inside.
+3. When the assistant refreshes, the server opens it, gets a new Panopto token, seals the new refresh token and
+   returns it, then forgets both.
+
+So nobody signs in again and the server still stores nothing. The cost: one student can't be signed out from this
+server alone (that is done in Entra ID or Panopto), and changing the server's key signs everyone out.
+
 ## Moodle configuration
 
 1. *Site administration → Server → Web services*: enable web services and the REST protocol. These are
@@ -141,8 +153,9 @@ Moodle identity provider are worth confirming with Panopto support. Until then t
 3. **Weightings:** `get_grades` returns weights and contributions only where the gradebook user report
    shows them (*Grades → Report settings → User report*: "Show weightings", "Show contribution to course
    total"). On ELE today these columns are often hidden, so `get_module_assessment` reads each module's
-   public descriptor (its "% of Credit" table) instead, falling back to the latest published year and
-   saying which year it used.
+   weights for this year from the public Study Guide instead. Study Guide has no documented API, so this uses the
+   request its own page makes; an official feed (from Study Guide or the student record system) would be better.
+   If a module isn't there it falls back to the older module pages and says which year it used.
 4. **Optional:** with Moodle Global Search enabled (Solr or Elasticsearch), `search_materials` searches
    inside files too. Without it, it matches titles and descriptions.
 
@@ -150,8 +163,11 @@ Moodle identity provider are worth confirming with Panopto support. Until then t
 
 - **Least privilege:** per-student tokens on a dedicated service limited to the 14 read-only functions
   above.
-- **No stored student data:** the server keeps nothing between requests and does not log tool results or
-  file contents.
+- **Stores nothing.** No database, no disk, no cache. A student's data is in memory only while their question is
+  being answered, then it is gone. The server never keeps grades, files, transcripts, passwords or sign-in tokens,
+  and its logs hold no names, tokens, questions or results. A test fails if any tool writes a file or logs student
+  data. What it does hold is its own settings: site addresses and its own keys. (The assistant keeps its chat
+  history under its own policy; this server can't see or change that.)
 - **Files:** `read_file` only fetches URLs on the ELE host (no server-side request forgery). Downloads are
   capped at 40 MB and output is paged. Documents are parsed as data; macros and embedded objects are never
   run.
@@ -176,7 +192,7 @@ Moodle identity provider are worth confirming with Panopto support. Until then t
 
 - **Timetable and exams.** ELE doesn't hold the exam timetable, so "when are my exams?" needs MyTimetable.
   The server already reads a personal iCal feed (`get_exams`, `get_timetable`); a deployment would resolve
-  each student's feed server-side (MyTimetable's API, or the feed link stored with the student's tokens)
+  each student's feed server-side (MyTimetable's API, or the feed link sealed with the student's sign-in)
   rather than asking students for it.
 - **Past exam papers.** The library's past paper archive (library.exeter.ac.uk/exampapers) is the most
   useful revision source but sits behind its own sign-in with no API. A read-only endpoint (search by
@@ -189,9 +205,9 @@ Moodle identity provider are worth confirming with Panopto support. Until then t
 - 14 tools, read-only, in `src/exeter_ele_mcp/server.py`.
 - Readers for PDF (by page), PowerPoint (by slide, with speaker notes and tables), Word, Excel, HTML and
   text.
-- 22 tests against a fake ELE and Panopto that speak the real HTTP protocols, using generated PDF, PPTX
-  and DOCX files, plus a fake timetable feed and module descriptor page.
-- The module descriptor and timetable readers have also been checked against the real public descriptor
+- 24 tests against a fake ELE and Panopto that speak the real HTTP protocols, using generated PDF, PPTX
+  and DOCX files, plus a fake timetable feed, Study Guide and module page.
+- The assessment-weight and timetable readers have also been checked against the real Study Guide and module
   pages and a real MyTimetable feed.
 - Panopto details already handled for Exeter's tenant: session `StartTime` is UK wall-clock time labelled
   as UTC, and captions come from `CaptionDownloadUrl` with a `GenerateSRT` fallback.

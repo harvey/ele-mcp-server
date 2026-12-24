@@ -30,6 +30,9 @@ This server fills that gap. It connects any MCP-capable assistant (Amazon Quick,
 assistant, Copilot Studio, Claude, ...) to ELE and Panopto through their official APIs. It acts strictly as
 the signed-in student, so nobody sees anything they couldn't already see in a browser. It is read-only.
 
+**It stores nothing.** No database, no cache, no files. A student's data is in memory only while a question is being
+answered, and it is never logged.
+
 ## What it looks like
 
 These images show real output from the server, run against the demo data in `tests/`.
@@ -56,7 +59,7 @@ speaker notes:
 | `get_deadlines` | Everything still to do, soonest first (assignments, quizzes, ...), plus upcoming work already handed in and the most recent deadlines |
 | `get_assignment` | One assignment: brief + brief files' text, dates, extension, submission, grade, weighting, feedback (comments and annotated feedback PDFs) |
 | `get_grades` | Gradebook per module: mark, %, weighting, contribution to total, feedback; or all module totals |
-| `get_module_assessment` | How a module is assessed: each assessment's % of the module, from the University's public module descriptor (for when the gradebook shows no weightings) |
+| `get_module_assessment` | How a module is assessed: each assessment's % of the module, from the University's public Study Guide (for when the gradebook shows no weightings) |
 | `get_quiz_results` | Quizzes, close dates, attempts and marks |
 | `get_announcements` | Recent module announcements |
 | `get_course_contents` | Course page: sections, activities and files |
@@ -113,7 +116,8 @@ src/exeter_ele_mcp/
   service.py     what each tool does (Moodle/Panopto calls -> compact answers)
   moodle.py      Moodle Web Services client + REQUIRED_FUNCTIONS (the 14 read-only functions used)
   panopto.py     Panopto REST v1 client, SRT -> text, StartTime fix
-  descriptor.py  assessment weights from the public module descriptor pages
+  study_guide.py assessment weights for this year from the public Study Guide
+  descriptor.py  the fallback: weights from the older public module pages
   timetable.py   personal timetable feed (iCalendar) -> classes and exams
   documents.py   PDF / PPTX / DOCX / XLSX / HTML / text -> paged text
   auth.py        per-user token resolution (env for local use; SSO hook for the university)
@@ -125,6 +129,6 @@ tests/           fake ELE + Panopto over httpx.MockTransport, with generated PDF
 
 A working framework, tested against a faithful fake of the Moodle and Panopto APIs. It has not yet been
 run against the live ELE web-service endpoint, because that needs a token for a web service the
-university enables. The two parts that don't need ELE have been run against the real services: the module
-descriptor reader against Exeter's public module pages, and the timetable reader against a real
+university enables. The two parts that don't need ELE have been run against the real services: the assessment
+weights against Exeter's public Study Guide and module pages, and the timetable reader against a real
 MyTimetable feed. The remaining work is in PROPOSAL.md under "What is left to build".
