@@ -1,5 +1,8 @@
 # Proposal: an ELE + Panopto MCP server for the Exeter AI Assistant
 
+> **Read [the recommended setup](docs/RECOMMENDED_SETUP.md) first.** This page describes the original, single-server version.
+> It is kept as the full design of the prototype and as the fallback.
+
 ## The gap
 
 The Exeter AI Assistant (the Amazon Quick space) can only search approved public Exeter sources: the AI
