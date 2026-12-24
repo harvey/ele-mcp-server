@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 304" role="img" aria-label="Example: what did I get, and how much is it worth?"><title>Example: what did I get, and how much is it worth?</title><style>.s{font-family:-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><defs><marker id="a-wire" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#4A5D57" stroke-width="1.8"/></marker><marker id="a-srv" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#43C9AD" stroke-width="1.8"/></marker><marker id="a-pan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#86ABFF" stroke-width="1.8"/></marker></defs><rect x=".5" y=".5" width="959" height="303" rx="16" fill="#0F1715" stroke="#2C3B37"/>
+<rect x="24" y="28" width="300" height="93" rx="14" fill="#43C9AD"  />
+<text class="s" x="42" y="57" font-size="17" font-weight="600" fill="#0B1412" text-anchor="start" >What did I get for</text>
+<text class="s" x="42" y="80" font-size="17" font-weight="600" fill="#0B1412" text-anchor="start" >Coursework 1, and how</text>
+<text class="s" x="42" y="103" font-size="17" font-weight="600" fill="#0B1412" text-anchor="start" >much is it worth?</text>
+<rect x="24" y="141" width="278" height="30" rx="15.0" fill="#143730"  />
+<text class="m" x="163.0" y="160.9" font-size="14" font-weight="600" fill="#43C9AD" text-anchor="middle" >get_assignment(&quot;coursework 1&quot;)</text>
+<text class="s" x="26" y="199" font-size="14" font-weight="400" fill="#9BADA8" text-anchor="start" >Mark, weighting, feedback and</text>
+<text class="s" x="26" y="220" font-size="14" font-weight="400" fill="#9BADA8" text-anchor="start" >the brief&#x27;s own text, in one call.</text>
+<rect x="352" y="28" width="584" height="248" rx="12" fill="#17211F" stroke="#2C3B37" stroke-width="1.0" />
+<text class="s" x="374" y="60" font-size="16" font-weight="650" fill="#E8F0ED" text-anchor="start" >Coursework 1: Priority queues</text>
+<text class="s" x="374" y="116" font-size="50" font-weight="700" fill="#E8F0ED" text-anchor="start" >68</text>
+<text class="s" x="436" y="116" font-size="16" font-weight="400" fill="#9BADA8" text-anchor="start" >out of 100</text>
+<text class="s" x="914" y="94" font-size="15" font-weight="600" fill="#E8F0ED" text-anchor="end" >40% of the module</text>
+<text class="s" x="914" y="116" font-size="14" font-weight="400" fill="#9BADA8" text-anchor="end" >adds 27.2% to the total</text>
+<rect x="374" y="134" width="540" height="10" rx="5" fill="#2C3B37"  />
+<rect x="374" y="134" width="367.20000000000005" height="10" rx="5" fill="#43C9AD"  />
+<path d="M374 166H914" stroke="#2C3B37"/>
+<text class="s" x="374" y="194" font-size="13.5" font-weight="600" fill="#9BADA8" text-anchor="start" >Feedback</text>
+<text class="s" x="470" y="194" font-size="14.5" font-weight="400" fill="#E8F0ED" text-anchor="start" >“Solid work.”  and feedback.pdf</text>
+<text class="s" x="374" y="226" font-size="13.5" font-weight="600" fill="#9BADA8" text-anchor="start" >Brief</text>
+<text class="s" x="470" y="226" font-size="14.5" font-weight="400" fill="#E8F0ED" text-anchor="start" >brief.pdf, 2 pages read:</text>
+<text class="s" x="470" y="248" font-size="14.5" font-weight="400" fill="#E8F0ED" text-anchor="start" >“Submit a 2000 word report. Worth 40% of the module.”</text>
+</svg>

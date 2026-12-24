@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" role="img" aria-label="Example: what have I got due?"><title>Example: what have I got due?</title><style>.s{font-family:-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><defs><marker id="a-wire" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#A9BAB4" stroke-width="1.8"/></marker><marker id="a-srv" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#0B6E5F" stroke-width="1.8"/></marker><marker id="a-pan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#2459C7" stroke-width="1.8"/></marker></defs><rect x=".5" y=".5" width="959" height="319" rx="16" fill="#F3F7F5" stroke="#CDD8D4"/>
+<rect x="24" y="28" width="300" height="47" rx="14" fill="#0B6E5F"  />
+<text class="s" x="42" y="57" font-size="17" font-weight="600" fill="#FFFFFF" text-anchor="start" >What have I got due?</text>
+<rect x="24" y="95" width="148" height="30" rx="15.0" fill="#DCEFE9"  />
+<text class="m" x="98.0" y="114.9" font-size="14" font-weight="600" fill="#0B6E5F" text-anchor="middle" >get_deadlines()</text>
+<text class="s" x="26" y="153" font-size="14" font-weight="400" fill="#566863" text-anchor="start" >Everything still to do, soonest</text>
+<text class="s" x="26" y="174" font-size="14" font-weight="400" fill="#566863" text-anchor="start" >first, across every module.</text>
+<rect x="352" y="28" width="584" height="264" rx="12" fill="#FFFFFF" stroke="#CDD8D4" stroke-width="1.0" />
+<text class="s" x="374" y="57" font-size="16" font-weight="650" fill="#10211E" text-anchor="start" >Lab 4</text>
+<text class="s" x="374" y="78" font-size="13.5" font-weight="400" fill="#566863" text-anchor="start" >ECM1414  ·  Add submission</text>
+<text class="s" x="780" y="66" font-size="14" font-weight="400" fill="#566863" text-anchor="end" >Sat 19 Dec</text>
+<rect x="800" y="48" width="114" height="26" rx="13.0" fill="#FAE3E0"  />
+<text class="s" x="857.0" y="65.725" font-size="13.5" font-weight="600" fill="#B3352B" text-anchor="middle" >5 days late</text>
+<path d="M352 94H936" stroke="#CDD8D4"/>
+<text class="s" x="374" y="123" font-size="16" font-weight="650" fill="#10211E" text-anchor="start" >Quiz 2</text>
+<text class="s" x="374" y="144" font-size="13.5" font-weight="400" fill="#566863" text-anchor="start" >ECM1400  ·  Attempt quiz</text>
+<text class="s" x="780" y="132" font-size="14" font-weight="400" fill="#566863" text-anchor="end" >Sat 26 Dec</text>
+<rect x="800" y="114" width="114" height="26" rx="13.0" fill="#DCEFE9"  />
+<text class="s" x="857.0" y="131.725" font-size="13.5" font-weight="600" fill="#0B6E5F" text-anchor="middle" >in 2 days</text>
+<path d="M352 160H936" stroke="#CDD8D4"/>
+<text class="s" x="374" y="189" font-size="16" font-weight="650" fill="#10211E" text-anchor="start" >Essay plan</text>
+<text class="s" x="374" y="210" font-size="13.5" font-weight="400" fill="#566863" text-anchor="start" >ECM1414  ·  Nothing left to do</text>
+<text class="s" x="780" y="198" font-size="14" font-weight="400" fill="#566863" text-anchor="end" >Sun 27 Dec</text>
+<rect x="800" y="180" width="114" height="26" rx="13.0" fill="#F3F7F5"  />
+<text class="s" x="857.0" y="197.725" font-size="13.5" font-weight="600" fill="#566863" text-anchor="middle" >in 3 days</text>
+<path d="M352 226H936" stroke="#CDD8D4"/>
+<text class="s" x="374" y="255" font-size="16" font-weight="650" fill="#10211E" text-anchor="start" >Coursework 1: Priority queues</text>
+<text class="s" x="374" y="276" font-size="13.5" font-weight="400" fill="#566863" text-anchor="start" >ECM1414  ·  Add submission</text>
+<text class="s" x="780" y="264" font-size="14" font-weight="400" fill="#566863" text-anchor="end" >Fri 01 Jan</text>
+<rect x="800" y="246" width="114" height="26" rx="13.0" fill="#DCEFE9"  />
+<text class="s" x="857.0" y="263.725" font-size="13.5" font-weight="600" fill="#0B6E5F" text-anchor="middle" >in 8 days</text>
+</svg>

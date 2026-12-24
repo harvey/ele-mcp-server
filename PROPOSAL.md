@@ -188,7 +188,7 @@ server alone (that is done in Entra ID or Panopto), and changing the server's ke
 | Entra app registration + JWT verification in `SsoTokenResolver` | 1–2 days |
 | Run against ELE's real web services with a test student; adjust field mappings | 1–2 days |
 | Container deployment + Quick Actions integration in a test space | 1–2 days |
-| Panopto per-user auth (phase 2) | depends on Panopto's options |
+| Panopto per-user sign-in, only if Panopto's own MCP server isn't used | depends on Panopto's options |
 | Optional: LibreOffice conversion for old `.ppt`/`.doc`, OCR for scanned PDFs | 1 day each |
 
 ### Next integrations worth connecting
@@ -212,5 +212,6 @@ server alone (that is done in Entra ID or Panopto), and changing the server's ke
   and DOCX files, plus a fake timetable feed, Study Guide and module page.
 - The assessment-weight and timetable readers have also been checked against the real Study Guide and module
   pages and a real MyTimetable feed.
+- The lecture tools have been run against Exeter's real Panopto with one student's own sign-in.
 - Panopto details already handled for Exeter's tenant: session `StartTime` is UK wall-clock time labelled
   as UTC, and captions come from `CaptionDownloadUrl` with a `GenerateSRT` fallback.
