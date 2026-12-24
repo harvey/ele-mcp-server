@@ -457,7 +457,8 @@ def handler(request: httpx.Request) -> httpx.Response:
                 json={
                     "Id": "s1",
                     "Name": "Lecture 3: Heaps",
-                    "StartTime": "2026-10-14T09:30:00Z",
+                    "Folder": "f1",
+                    "StartTime": None,  # as the real one answers; the folder's list has it
                     "Urls": {"CaptionDownloadUrl": "/Panopto/caps/s1.srt"},
                 },
             )

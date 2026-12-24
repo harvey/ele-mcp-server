@@ -179,6 +179,7 @@ async def test_lectures_and_transcript(server):
     assert out["lectures"][0]["title"] == "Lecture 3: Heaps"
     assert out["lectures"][0]["start_utc"] == "2026-10-14T08:30:00Z"
     out = await call(server, "get_lecture_transcript", lecture_id="s1")
+    assert out["start_utc"] == "2026-10-14T08:30:00Z"
     assert "[00:01] Today: binary heaps." in out["text"]
     assert "[01:05] Sift down is O(log n)." in out["text"]
 

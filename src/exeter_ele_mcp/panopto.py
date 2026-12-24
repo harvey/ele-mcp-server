@@ -2,10 +2,11 @@
 
 Panopto's own permissions apply: a student sees the recordings their Moodle enrolments give them.
 
-Two behaviours found while building against Exeter's Panopto (recapexeter.cloud.panopto.eu):
+Three behaviours found while building against Exeter's Panopto (recapexeter.cloud.panopto.eu):
   * A session's `StartTime` is UK *wall-clock* time labelled 'Z'. `start_time_utc` corrects it.
   * Captions are served as SRT from the session's `Urls.CaptionDownloadUrl`; older sessions without one
     fall back to Pages/Transcription/GenerateSRT.ashx.
+  * One session asked for on its own has an empty `StartTime`; the same session in its folder's list has it.
 """
 
 from __future__ import annotations
@@ -97,7 +98,15 @@ class PanoptoClient:
         return (await self._get("/sessions/search", searchQuery=query, pageNumber=page)).get("Results", [])
 
     async def session(self, session_id: str) -> dict:
-        return await self._get(f"/sessions/{session_id}")
+        session = await self._get(f"/sessions/{session_id}")
+        folder = session.get("Folder") or (session.get("FolderDetails") or {}).get("Id")
+        for page in range(4) if folder and not session.get("StartTime") else ():
+            listed = await self.folder_sessions(folder, page)
+            match = next((s for s in listed if s.get("Id") == session_id), None)
+            if match or not listed:
+                session["StartTime"] = (match or {}).get("StartTime")
+                break
+        return session
 
     async def transcript_srt(self, session: dict) -> str | None:
         url = (session.get("Urls") or {}).get("CaptionDownloadUrl")
