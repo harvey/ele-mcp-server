@@ -10,6 +10,10 @@ classes from their personal timetable.
 > For the university's developers, [PROPOSAL.md](PROPOSAL.md) covers how this plugs into the existing
 > assistant, what hosting it needs, and what is left to build.
 
+> **Recommended setup (December 2026):** Panopto now has its own MCP server and there is a free MCP plugin for Moodle.
+> [Use those two, plus a small Exeter connector](docs/RECOMMENDED_SETUP.md) for weightings, timetables and exams. This
+> repository is the working prototype behind that recommendation.
+
 ![How it fits together](docs/images/architecture.png)
 
 ## Why
@@ -129,6 +133,7 @@ tests/           fake ELE + Panopto over httpx.MockTransport, with generated PDF
 
 A working framework, tested against a faithful fake of the Moodle and Panopto APIs. It has not yet been
 run against the live ELE web-service endpoint, because that needs a token for a web service the
-university enables. The two parts that don't need ELE have been run against the real services: the assessment
+university enables. The parts that don't need ELE have been run against the real services: the lecture
+tools against Exeter's Panopto with one student's own sign-in, the assessment
 weights against Exeter's public Study Guide and module pages, and the timetable reader against a real
 MyTimetable feed. The remaining work is in PROPOSAL.md under "What is left to build".
