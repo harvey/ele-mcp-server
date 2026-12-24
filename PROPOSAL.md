@@ -1,7 +1,7 @@
 # Proposal: an ELE + Panopto MCP server for the Exeter AI Assistant
 
-> **Read [the recommended setup](docs/RECOMMENDED_SETUP.md) first.** This page describes the original, single-server version.
-> It is kept as the full design of the prototype and as the fallback.
+> **Read [the recommended setup](docs/RECOMMENDED_SETUP.md) first.** This page is the full design of this server. It was written
+> before Panopto had its own MCP server, which is now the better choice for lectures.
 
 ## The gap
 

@@ -10,9 +10,9 @@ classes from their personal timetable.
 > For the university's developers, [PROPOSAL.md](PROPOSAL.md) covers how this plugs into the existing
 > assistant, what hosting it needs, and what is left to build.
 
-> **Recommended setup (December 2026):** Panopto now has its own MCP server and there is a free MCP plugin for Moodle.
-> [Use those two, plus a small Exeter connector](docs/RECOMMENDED_SETUP.md) for weightings, timetables and exams. This
-> repository is the working prototype behind that recommendation.
+> **Recommended setup (December 2026):** this server for ELE, weightings, timetables and exams, and
+> [Panopto's own MCP server](https://mcp.dev.panopto.com/) for lectures.
+> [Why, and how it compares with the free Moodle plugin](docs/RECOMMENDED_SETUP.md).
 
 ![How it fits together](docs/images/architecture.png)
 
@@ -40,8 +40,7 @@ answered, and it is never logged.
 ## What the prototype returns
 
 These images show real output from **this prototype**, run against the made-up demo data in `tests/`. They are not output
-from the Moodle plugin or Panopto's MCP server: those have their own tools and formats, which haven't been tested with
-ELE yet. They show the kind of question a student should be able to ask, whichever connector answers it.
+from Panopto's MCP server or the Moodle plugin, which have their own tools and formats.
 
 **"What have I got due?"**
 
@@ -87,7 +86,7 @@ python -m venv .venv
 .venv/Scripts/activate          # Windows; on macOS/Linux: source .venv/bin/activate
 pip install -e . pytest pytest-asyncio
 cp .env.example .env            # then fill in ELE_TOKEN (and PANOPTO_TOKEN if you have one)
-pytest                          # 22 tests against a fake ELE; no network needed
+pytest                          # 24 tests against a fake ELE; no network needed
 ```
 
 Add it to an MCP client such as Claude Desktop or Claude Code (stdio):
