@@ -30,16 +30,18 @@ coursework is due or what they got.
   <br><em>Asked a question, it reads public catalogue and help pages.</em>
 </p>
 
-This server fills that gap. It connects any MCP-capable assistant (Amazon Quick, which runs the current
+This prototype shows how to fill that gap. It connects any MCP-capable assistant (Amazon Quick, which runs the current
 assistant, Copilot Studio, Claude, ...) to ELE and Panopto through their official APIs. It acts strictly as
 the signed-in student, so nobody sees anything they couldn't already see in a browser. It is read-only.
 
 **It stores nothing.** No database, no cache, no files. A student's data is in memory only while a question is being
 answered, and it is never logged.
 
-## What it looks like
+## What the prototype returns
 
-These images show real output from the server, run against the demo data in `tests/`.
+These images show real output from **this prototype**, run against the made-up demo data in `tests/`. They are not output
+from the Moodle plugin or Panopto's MCP server: those have their own tools and formats, which haven't been tested with
+ELE yet. They show the kind of question a student should be able to ask, whichever connector answers it.
 
 **"What have I got due?"**
 
@@ -55,7 +57,7 @@ speaker notes:
 
 ![read_file output for a PowerPoint](docs/images/demo-slides.png)
 
-## Tools
+## The prototype's tools
 
 | Tool | What it answers |
 |---|---|
