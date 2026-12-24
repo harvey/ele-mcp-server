@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 264" role="img" aria-label="Example: go through the week 1 slides with me"><title>Example: go through the week 1 slides with me</title><style>.s{font-family:-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><defs><marker id="a-wire" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#A9BAB4" stroke-width="1.8"/></marker><marker id="a-srv" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#0B6E5F" stroke-width="1.8"/></marker><marker id="a-pan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#2459C7" stroke-width="1.8"/></marker></defs><rect x=".5" y=".5" width="959" height="263" rx="16" fill="#F3F7F5" stroke="#CDD8D4"/>
+<rect x="24" y="28" width="300" height="70" rx="14" fill="#0B6E5F"  />
+<text class="s" x="42" y="57" font-size="17" font-weight="600" fill="#FFFFFF" text-anchor="start" >Go through the week 1</text>
+<text class="s" x="42" y="80" font-size="17" font-weight="600" fill="#FFFFFF" text-anchor="start" >slides with me.</text>
+<rect x="24" y="118" width="200" height="30" rx="15.0" fill="#DCEFE9"  />
+<text class="m" x="124.0" y="137.9" font-size="14" font-weight="600" fill="#0B6E5F" text-anchor="middle" >read_file(week1.pptx)</text>
+<text class="s" x="26" y="176" font-size="14" font-weight="400" fill="#566863" text-anchor="start" >Text, tables and speaker notes,</text>
+<text class="s" x="26" y="197" font-size="14" font-weight="400" fill="#566863" text-anchor="start" >slide by slide.</text>
+<rect x="352" y="28" width="584" height="208" rx="12" fill="#FFFFFF" stroke="#CDD8D4" stroke-width="1.0" />
+<rect x="374" y="50" width="264" height="164" rx="10" fill="#F3F7F5" stroke="#CDD8D4" stroke-width="1.0" />
+<text class="s" x="392" y="80" font-size="17" font-weight="650" fill="#10211E" text-anchor="start" >Big-O notation</text>
+<text class="s" x="392" y="110" font-size="14" font-weight="400" fill="#10211E" text-anchor="start" >•  O(n log n) for merge sort</text>
+<rect x="386" y="146" width="240" height="50" rx="8" fill="#DCEFE9"  />
+<text class="s" x="398" y="166" font-size="12.5" font-weight="650" fill="#0B6E5F" text-anchor="start" >Speaker notes</text>
+<text class="s" x="398" y="185" font-size="13.5" font-weight="400" fill="#10211E" text-anchor="start" >Mention the master theorem</text>
+<rect x="650" y="50" width="264" height="164" rx="10" fill="#F3F7F5" stroke="#CDD8D4" stroke-width="1.0" />
+<text class="s" x="668" y="80" font-size="17" font-weight="650" fill="#10211E" text-anchor="start" >Comparison</text>
+<text class="s" x="668" y="110" font-size="14" font-weight="600" fill="#566863" text-anchor="start" >Algorithm</text>
+<text class="s" x="788" y="110" font-size="14" font-weight="600" fill="#566863" text-anchor="start" >Worst case</text>
+<path d="M668 120H896" stroke="#CDD8D4"/>
+<text class="s" x="668" y="138" font-size="14" font-weight="400" fill="#10211E" text-anchor="start" >Quicksort</text>
+<text class="s" x="788" y="138" font-size="14" font-weight="400" fill="#10211E" text-anchor="start" >O(n^2)</text>
+</svg>

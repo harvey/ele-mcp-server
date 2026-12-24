@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 424" role="img" aria-label="The assistant uses two connectors: this server for ELE and Exeter data, Panopto&#x27;s own for lectures"><title>The assistant uses two connectors: this server for ELE and Exeter data, Panopto&#x27;s own for lectures</title><style>.s{font-family:-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><defs><marker id="a-wire" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#4A5D57" stroke-width="1.8"/></marker><marker id="a-srv" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#43C9AD" stroke-width="1.8"/></marker><marker id="a-pan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#86ABFF" stroke-width="1.8"/></marker></defs><rect x=".5" y=".5" width="959" height="423" rx="16" fill="#0F1715" stroke="#2C3B37"/>
+<rect x="24" y="112" width="230" height="166" rx="12" fill="#17211F" stroke="#2C3B37" stroke-width="1.0" />
+<text class="s" x="44" y="146" font-size="18" font-weight="650" fill="#E8F0ED" text-anchor="start" >Exeter AI Assistant</text>
+<text class="s" x="44" y="174" font-size="14" font-weight="400" fill="#9BADA8" text-anchor="start" >Amazon Quick, or any</text>
+<text class="s" x="44" y="194" font-size="14" font-weight="400" fill="#9BADA8" text-anchor="start" >app that supports MCP</text>
+<text class="s" x="44" y="236" font-size="14" font-weight="600" fill="#E8F0ED" text-anchor="start" >Each student signs in</text>
+<text class="s" x="44" y="256" font-size="14" font-weight="600" fill="#E8F0ED" text-anchor="start" >as themselves</text>
+<path d="M254 178h36a12 12 0 0 0 12-12V146a12 12 0 0 1 12-12h32" fill="none" stroke="#43C9AD" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-srv)"/>
+<path d="M254 208h36a12 12 0 0 1 12 12V322a12 12 0 0 0 12 12h32" fill="none" stroke="#86ABFF" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-pan)"/>
+<rect x="348" y="28" width="290" height="212" rx="12" fill="#17211F" stroke="#43C9AD" stroke-width="2" />
+<rect x="368" y="48" width="122" height="24" rx="12.0" fill="#143730"  />
+<text class="s" x="429.0" y="64.55" font-size="13" font-weight="600" fill="#43C9AD" text-anchor="middle" >This repository</text>
+<text class="s" x="368" y="104" font-size="20" font-weight="650" fill="#E8F0ED" text-anchor="start" >ELE MCP server</text>
+<text class="s" x="368" y="136" font-size="14.5" font-weight="400" fill="#9BADA8" text-anchor="start" >14 read-only tools</text>
+<text class="s" x="368" y="161" font-size="14.5" font-weight="400" fill="#9BADA8" text-anchor="start" >Reads PDF, PowerPoint, Word, Excel</text>
+<text class="s" x="368" y="186" font-size="14.5" font-weight="400" fill="#9BADA8" text-anchor="start" >One small container</text>
+<text class="s" x="368" y="211" font-size="14.5" font-weight="400" fill="#9BADA8" text-anchor="start" >No database, stores nothing</text>
+<rect x="348" y="272" width="290" height="124" rx="12" fill="#17211F" stroke="#86ABFF" stroke-width="2" />
+<rect x="368" y="290" width="206" height="24" rx="12.0" fill="#1C2B4E"  />
+<text class="s" x="471.0" y="306.55" font-size="13" font-weight="600" fill="#86ABFF" text-anchor="middle" >Made and hosted by Panopto</text>
+<text class="s" x="368" y="346" font-size="20" font-weight="650" fill="#E8F0ED" text-anchor="start" >Panopto MCP server</text>
+<text class="s" x="368" y="374" font-size="14.5" font-weight="400" fill="#9BADA8" text-anchor="start" >Searches what was said in lectures</text>
+<path d="M638 60H694" fill="none" stroke="#43C9AD" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-srv)"/>
+<rect x="696" y="28" width="240" height="64" rx="12" fill="#17211F" stroke="#2C3B37" stroke-width="1.0" />
+<text class="s" x="714" y="55" font-size="16" font-weight="650" fill="#E8F0ED" text-anchor="start" >ELE</text>
+<text class="s" x="714" y="76" font-size="13.5" font-weight="400" fill="#9BADA8" text-anchor="start" >Deadlines, marks, briefs, slides</text>
+<path d="M638 134H694" fill="none" stroke="#43C9AD" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-srv)"/>
+<rect x="696" y="102" width="240" height="64" rx="12" fill="#17211F" stroke="#2C3B37" stroke-width="1.0" />
+<text class="s" x="714" y="129" font-size="16" font-weight="650" fill="#E8F0ED" text-anchor="start" >Study Guide</text>
+<text class="s" x="714" y="150" font-size="13.5" font-weight="400" fill="#9BADA8" text-anchor="start" >Assessment weightings</text>
+<path d="M638 208H694" fill="none" stroke="#43C9AD" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-srv)"/>
+<rect x="696" y="176" width="240" height="64" rx="12" fill="#17211F" stroke="#2C3B37" stroke-width="1.0" />
+<text class="s" x="714" y="203" font-size="16" font-weight="650" fill="#E8F0ED" text-anchor="start" >MyTimetable</text>
+<text class="s" x="714" y="224" font-size="13.5" font-weight="400" fill="#9BADA8" text-anchor="start" >Classes and exams</text>
+<path d="M638 334H694" fill="none" stroke="#86ABFF" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-pan)"/>
+<rect x="696" y="302" width="240" height="64" rx="12" fill="#17211F" stroke="#2C3B37" stroke-width="1.0" />
+<text class="s" x="714" y="329" font-size="16" font-weight="650" fill="#E8F0ED" text-anchor="start" >Panopto</text>
+<text class="s" x="714" y="350" font-size="13.5" font-weight="400" fill="#9BADA8" text-anchor="start" >Lecture recordings</text>
+</svg>
