@@ -30,6 +30,9 @@ This server fills that gap. It connects any MCP-capable assistant (Amazon Quick,
 assistant, Copilot Studio, Claude, ...) to ELE and Panopto through their official APIs. It acts strictly as
 the signed-in student, so nobody sees anything they couldn't already see in a browser. It is read-only.
 
+**It stores nothing.** No database, no cache, no files. A student's data is in memory only while a question is being
+answered, and it is never logged.
+
 ## What it looks like
 
 These images show real output from the server, run against the demo data in `tests/`.

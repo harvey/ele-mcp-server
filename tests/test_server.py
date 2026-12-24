@@ -260,3 +260,40 @@ async def test_read_image_comes_back_as_a_picture(server):
     assert kinds == ["text", "image"]
     assert json.loads(result.content[0].text)["file"] == "rubric.png"
     assert result.content[1].mime_type == "image/png"
+
+
+async def test_stores_nothing(server, caplog, monkeypatch):
+    """The policy in PROPOSAL.md: no tool writes anything to disk, and nothing about the student is logged."""
+    import builtins
+    import logging
+    import os
+    import sqlite3
+
+    real_open, real_os_open = builtins.open, os.open
+
+    def read_only(file, mode="r", *args, **kwargs):
+        assert not set(mode) & set("wax+"), f"wrote to {file}"
+        return real_open(file, mode, *args, **kwargs)
+
+    def os_read_only(path, flags, *args, **kwargs):
+        assert not flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT), f"wrote to {path}"
+        return real_os_open(path, flags, *args, **kwargs)
+
+    def no_database(*args, **kwargs):
+        raise AssertionError("opened a database")
+
+    monkeypatch.setattr(builtins, "open", read_only)
+    monkeypatch.setattr(os, "open", os_read_only)
+    monkeypatch.setattr(sqlite3, "connect", no_database)
+    caplog.set_level(logging.DEBUG)
+    brief = BASE + "/webservice/pluginfile.php/1/mod_assign/introattachment/0/brief.pdf"
+    results = [
+        await call(server, "get_grades", course="ECM1414"),
+        await call(server, "get_deadlines"),
+        await call(server, "read_file", url=brief),
+        await call(server, "get_lecture_transcript", lecture_id="s1"),
+        await call(server, "get_exams"),
+    ]
+    assert all(results)
+    for secret in (TOKEN, "p-token", "u=secret", "2000 word report", "binary heaps", "Sports Hall"):
+        assert secret not in caplog.text, f"logged: {secret}"
