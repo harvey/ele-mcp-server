@@ -50,7 +50,7 @@ The same server works unchanged with Copilot Studio or any other MCP client the 
                  ├──> ELE  /webservice/pluginfile.php    (files: PDF, PPTX, DOCX, XLSX ...)
                  ├──> Panopto /Panopto/api/v1            (recordings, captions)
                  ├──> the student's timetable feed       (classes, exams)
-                 └──> public module descriptor pages     (assessment weights)
+                 └──> public Study Guide                 (assessment weights)
 ```
 
 **Every request runs as the student.** No admin or service account reads student data. Moodle's and
@@ -141,8 +141,9 @@ Moodle identity provider are worth confirming with Panopto support. Until then t
 3. **Weightings:** `get_grades` returns weights and contributions only where the gradebook user report
    shows them (*Grades → Report settings → User report*: "Show weightings", "Show contribution to course
    total"). On ELE today these columns are often hidden, so `get_module_assessment` reads each module's
-   public descriptor (its "% of Credit" table) instead, falling back to the latest published year and
-   saying which year it used.
+   weights for this year from the public Study Guide instead. Study Guide has no documented API, so this uses the
+   request its own page makes; an official feed (from Study Guide or the student record system) would be better.
+   If a module isn't there it falls back to the older module pages and says which year it used.
 4. **Optional:** with Moodle Global Search enabled (Solr or Elasticsearch), `search_materials` searches
    inside files too. Without it, it matches titles and descriptions.
 
@@ -189,9 +190,9 @@ Moodle identity provider are worth confirming with Panopto support. Until then t
 - 14 tools, read-only, in `src/exeter_ele_mcp/server.py`.
 - Readers for PDF (by page), PowerPoint (by slide, with speaker notes and tables), Word, Excel, HTML and
   text.
-- 22 tests against a fake ELE and Panopto that speak the real HTTP protocols, using generated PDF, PPTX
-  and DOCX files, plus a fake timetable feed and module descriptor page.
-- The module descriptor and timetable readers have also been checked against the real public descriptor
+- 23 tests against a fake ELE and Panopto that speak the real HTTP protocols, using generated PDF, PPTX
+  and DOCX files, plus a fake timetable feed, Study Guide and module page.
+- The assessment-weight and timetable readers have also been checked against the real Study Guide and module
   pages and a real MyTimetable feed.
 - Panopto details already handled for Exeter's tenant: session `StartTime` is UK wall-clock time labelled
   as UTC, and captions come from `CaptionDownloadUrl` with a `GenerateSRT` fallback.

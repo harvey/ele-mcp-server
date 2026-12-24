@@ -47,7 +47,7 @@ How to use the tools:
   own link; mention the hand-in page only as a separate, labelled extra.
 - Marks: get_grades. An "Amalgamated mark" item is the overall mark for that assessment. If the gradebook shows
   no weight, use get_module_assessment for how much each assessment counts (% of the module) and say which
-  academic year's descriptor it came from.
+  academic year it is for.
 - Exams and classes: get_exams and get_timetable (ELE does not hold the exam timetable).
 - Materials: get_course_contents, then read_file for slides, PDFs and documents (images come back as pictures).
   Recordings: list_lectures, then get_lecture_transcript.
@@ -157,7 +157,7 @@ def build_server(
         course: Annotated[str, Field(description="Module code (e.g. ECM2414), course id or part of the name.")],
     ) -> dict:
         """How a module is assessed: each assessment's weight (% of the module mark), size and the coursework /
-        exam split, from the University's public module descriptor. Use it for "how much is X worth" when the
+        exam split, from the University's public Study Guide. Use it for "how much is X worth" when the
         gradebook shows no weighting."""
         return await run("get_module_assessment", course=course)
 

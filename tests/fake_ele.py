@@ -66,6 +66,7 @@ PNG_1PX = bytes.fromhex(
 )
 
 DESCRIPTOR = "https://www.example.ac.uk/modules/info/"
+STUDY_GUIDE = "https://studyguide.example.ac.uk"
 TIMETABLE = "https://timetable.example.ac.uk/ical?u=secret"
 
 DESCRIPTOR_HTML = """<html><body><h1>ECM1414 | Data Structures and Algorithms</h1>
@@ -77,6 +78,35 @@ DESCRIPTOR_HTML = """<html><body><h1>ECM1414 | Data Structures and Algorithms</h
 <tr><td>Written exam</td><td>60</td><td>2-hour January exam</td><td>All</td></tr>
 <tr><td>Coursework 1: Priority queues</td><td>40</td><td>2000 words</td><td>All</td></tr>
 </table></body></html>"""
+
+
+def _assessment(kind: str, name: str, **values: str) -> dict:
+    rows = [{"name": k, "values": [v]} for k, v in values.items()]
+    return {"assessment": {"type": kind, "names": [{"language": "EN", "value": name}], "values": rows}}
+
+
+# The parts of Study Guide's answer that are used, in its real shape.
+STUDY_GUIDE_JSON = {
+    "code": "ECM2433",
+    "data": {
+        "names": [{"language": "EN", "value": "The C Family"}],
+        "assessments": [
+            _assessment("PRA", "ECM2433-FORMATIVE-Computer exercises-002", Assessment_Type="FORMATIVE"),
+            _assessment(
+                "CRW", "ECM2433-SUMMATIVE-Portfolio-001", Assessment_Type="SUMMATIVE", weighting="30", Duration_Hrs="30"
+            ),
+            _assessment("CRW", "ECM2433-SUMMATIVE-Various-002", Assessment_Type="SUMMATIVE", weighting="12.5"),
+            _assessment(
+                "EXA",
+                "ECM2433-SUMMATIVE-Examination-002",
+                Assessment_Type="SUMMATIVE",
+                weighting="57.5",
+                Duration_Hrs="1",
+                Duration_Mins="30",
+            ),
+        ],
+    },
+}
 
 
 def _ics_time(ts: int) -> str:
@@ -386,6 +416,11 @@ def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(403)
         data, ctype = FILES[url.path]
         return httpx.Response(200, content=data, headers={"content-type": ctype})
+    if url.host == "studyguide.example.ac.uk" and url.path == "/api/product":
+        code = url.params.get("code")
+        if code == "ECM2414":  # the page's own request changed: not JSON any more
+            return httpx.Response(200, text="<html></html>")
+        return httpx.Response(200, json=STUDY_GUIDE_JSON if code == "ECM2433" else None)
     if url.host == "www.example.ac.uk" and url.path == "/modules/info/":
         from datetime import date
 

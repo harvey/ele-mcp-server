@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from . import descriptor, documents, timetable
+from . import descriptor, documents, study_guide, timetable
 from .config import Settings
 from .moodle import MoodleClient, MoodleError
 from .panopto import PanoptoClient, PanoptoError, session_summary, srt_to_text
@@ -365,14 +365,20 @@ class Service:
         }
 
     async def get_module_assessment(self, course: str | int) -> dict:
-        """How a module is assessed (each part's % of the module) from the public module descriptor."""
-        if not self.s.module_descriptor_url or self.http is None:
-            raise ToolError("Module descriptors are not connected on this server.")
+        """How a module is assessed (each part's % of the module): Study Guide first, then older pages."""
+        if not (self.s.study_guide_url or self.s.module_descriptor_url) or self.http is None:
+            raise ToolError("Module information is not connected on this server.")
         code = descriptor.module_code(str(course))
         if not code:
             code = descriptor.module_code((await self.resolve_course(course)).get("shortname"))
         if not code:
             raise ToolError(f"Could not tell the module code for '{course}'. Pass it, e.g. ECM2414.")
+        if self.s.study_guide_url:
+            found = await study_guide.module_assessment(self.http, self.s.study_guide_url, code, self.today())
+            if found:
+                return found
+        if not self.s.module_descriptor_url:
+            raise ToolError(f"Study Guide has no assessment details for {code}.")
         try:
             return await descriptor.module_assessment(self.http, self.s.module_descriptor_url, code, self.today())
         except descriptor.DescriptorError as exc:

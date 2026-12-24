@@ -2,7 +2,7 @@ import dataclasses
 import json
 
 import pytest
-from fake_ele import BASE, DESCRIPTOR, PANOPTO, TIMETABLE, TOKEN, transport
+from fake_ele import BASE, DESCRIPTOR, PANOPTO, STUDY_GUIDE, TIMETABLE, TOKEN, transport
 
 from exeter_ele_mcp.config import Settings
 from exeter_ele_mcp.moodle import flatten_params
@@ -19,6 +19,7 @@ SETTINGS = Settings(
     max_chars=20000,
     timetable_ics_url=TIMETABLE,
     module_descriptor_url=DESCRIPTOR,
+    study_guide_url=STUDY_GUIDE,
 )
 
 
@@ -203,6 +204,20 @@ async def test_tokens_never_logged(server, caplog):
     caplog.set_level(logging.DEBUG)
     await call(server, "read_file", url=BASE + "/webservice/pluginfile.php/3/mod_resource/content/1/spec.docx")
     assert TOKEN not in caplog.text
+
+
+async def test_module_assessment_from_study_guide(server):
+    out = await call(server, "get_module_assessment", course="ECM2433")
+    assert out["current_year"] is True and out["title"] == "ECM2433 | The C Family"
+    assert out["split"] == {"Coursework": 42.5, "Exam": 57.5}  # practice work doesn't count
+    assert out["assessments"] == [
+        {"assessment": "Coursework: Portfolio", "percent_of_module": 30, "size": "30 hours"},
+        {"assessment": "Coursework", "percent_of_module": 12.5, "size": None},
+        {"assessment": "Exam", "percent_of_module": 57.5, "size": "1 hour 30 minutes"},
+    ]
+    # an answer it can't read is "not there": the older module pages are tried next
+    with pytest.raises(Exception, match="No published module descriptor"):
+        await call(server, "get_module_assessment", course="ECM2414")
 
 
 async def test_module_assessment_falls_back_to_last_published_year(server):
